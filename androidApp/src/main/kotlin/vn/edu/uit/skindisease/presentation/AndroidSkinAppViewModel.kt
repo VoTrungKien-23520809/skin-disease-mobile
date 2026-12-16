@@ -1,0 +1,98 @@
+package vn.edu.uit.skindisease.presentation
+
+import android.net.Uri
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import vn.edu.uit.skindisease.AndroidImageProcessor
+import vn.edu.uit.skindisease.domain.repository.SettingsRepository
+import vn.edu.uit.skindisease.domain.usecase.AnalyzeImageUseCase
+import vn.edu.uit.skindisease.domain.usecase.CheckServerUseCase
+import vn.edu.uit.skindisease.domain.usecase.LoadClassesUseCase
+import vn.edu.uit.skindisease.domain.usecase.SaveHistoryUseCase
+import vn.edu.uit.skindisease.domain.usecase.ValidateServerUrlUseCase
+import vn.edu.uit.skindisease.model.SelectedImage
+import java.io.File
+
+@HiltViewModel
+class AndroidSkinAppViewModel @Inject constructor(
+    analyzeImage: AnalyzeImageUseCase,
+    checkServer: CheckServerUseCase,
+    loadClasses: LoadClassesUseCase,
+    saveHistory: SaveHistoryUseCase,
+    validateServerUrl: ValidateServerUrlUseCase,
+    settings: SettingsRepository,
+    private val imageProcessor: AndroidImageProcessor,
+) : SkinAppViewModel(analyzeImage, checkServer, loadClasses, saveHistory, validateServerUrl, settings) {
+    var pendingCameraFile: File? = null
+        private set
+    private var imageJob: Job? = null
+    private var imageGeneration = 0
+
+    fun setPendingCameraFile(file: File) {
+        pendingCameraFile?.delete()
+        pendingCameraFile = file
+    }
+
+    fun cameraCancelled() {
+        pendingCameraFile?.delete()
+        pendingCameraFile = null
+    }
+
+    fun loadImage(uri: Uri, temporaryFile: File? = null) {
+        imageJob?.cancel()
+        val generation = ++imageGeneration
+        setImageBusy(true)
+        setImageError(null)
+        imageJob = viewModelScope.launch {
+            try {
+                val image = withContext(Dispatchers.IO) { imageProcessor.load(uri) }
+                if (generation == imageGeneration) selectImage(image)
+            } catch (_: CancellationException) {
+                // A newer image superseded this decode.
+            } catch (error: Exception) {
+                if (generation == imageGeneration) {
+                    setImageError((error as? IllegalArgumentException)?.message
+                        ?: "Không thể đọc ảnh. Hãy chọn hoặc chụp ảnh khác.")
+                }
+            } finally {
+                temporaryFile?.delete()
+                if (pendingCameraFile == temporaryFile) pendingCameraFile = null
+                if (generation == imageGeneration) setImageBusy(false)
+            }
+        }
+    }
+
+    fun rotateImage() = transformImage(imageProcessor::rotateRight)
+    fun cropImage() = transformImage(imageProcessor::cropCenter)
+
+    private fun transformImage(transform: (SelectedImage) -> SelectedImage) {
+        val source = uiState.value.selectedImage ?: return
+        imageJob?.cancel()
+        val generation = ++imageGeneration
+        setImageBusy(true)
+        setImageError(null)
+        imageJob = viewModelScope.launch {
+            try {
+                val transformed = withContext(Dispatchers.Default) { transform(source) }
+                if (generation == imageGeneration) selectImage(transformed)
+            } catch (_: CancellationException) {
+                // Another image operation took precedence.
+            } catch (_: Exception) {
+                if (generation == imageGeneration) setImageError("Không thể chỉnh ảnh này. Hãy chọn ảnh khác.")
+            } finally {
+                if (generation == imageGeneration) setImageBusy(false)
+            }
+        }
+    }
+
+    fun cameraError() {
+        cameraCancelled()
+        setImageError("Không mở được camera trên thiết bị này.")
+    }
+}

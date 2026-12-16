@@ -1,0 +1,28 @@
+package vn.edu.uit.skindisease.data
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import vn.edu.uit.skindisease.domain.repository.AnalysisRepository
+import vn.edu.uit.skindisease.model.ClassesResponse
+import vn.edu.uit.skindisease.model.HealthResponse
+import vn.edu.uit.skindisease.model.PredictResponse
+import vn.edu.uit.skindisease.model.SelectedImage
+import vn.edu.uit.skindisease.network.SkinDiseaseApi
+
+/** One short-lived client per operation avoids sharing a mutable base URL across requests. */
+class RemoteAnalysisRepository : AnalysisRepository {
+    override suspend fun analyze(serverUrl: String, image: SelectedImage): PredictResponse = withContext(Dispatchers.Default) {
+        val api = SkinDiseaseApi(serverUrl)
+        try { api.predict(image) } finally { api.close() }
+    }
+
+    override suspend fun health(serverUrl: String): HealthResponse = withContext(Dispatchers.Default) {
+        val api = SkinDiseaseApi(serverUrl)
+        try { api.health() } finally { api.close() }
+    }
+
+    override suspend fun classes(serverUrl: String): ClassesResponse = withContext(Dispatchers.Default) {
+        val api = SkinDiseaseApi(serverUrl)
+        try { api.classes() } finally { api.close() }
+    }
+}
