@@ -19,6 +19,7 @@ import vn.edu.uit.skindisease.domain.usecase.CheckServerUseCase
 import vn.edu.uit.skindisease.domain.usecase.LoadClassesUseCase
 import vn.edu.uit.skindisease.domain.usecase.SaveHistoryUseCase
 import vn.edu.uit.skindisease.domain.usecase.ValidateServerUrlUseCase
+import vn.edu.uit.skindisease.model.AnalysisMode
 import vn.edu.uit.skindisease.model.AppData
 import vn.edu.uit.skindisease.model.ClassInfo
 import vn.edu.uit.skindisease.model.HistoryEntry
@@ -28,10 +29,10 @@ import vn.edu.uit.skindisease.network.ApiException
 import vn.edu.uit.skindisease.network.platformApiBaseUrl
 
 enum class AppScreen(val title: String) {
-    Home("Trang chủ"), Analyze("Phân tích ảnh"), Result("Kết quả"),
-    History("Lịch sử"), Catalog("6 nhóm ảnh"), About("Thông tin"),
-    Onboarding("Bắt đầu"), Crop("Cắt ảnh"), HistoryDetail("Chi tiết kết quả"),
-    DeveloperSettings("Cài đặt nhà phát triển"), Terms("Điều khoản"), Privacy("Quyền riêng tư")
+    Home("Trang chủ"), Analyze("Kiểm tra ảnh"), Result("Kết quả"),
+    History("Lịch sử"), Catalog("Danh mục bệnh"), About("Giới thiệu"),
+    Onboarding("Trước khi chụp"), Crop("Cắt ảnh"), HistoryDetail("Chi tiết"),
+    DeveloperSettings("Cài đặt máy chủ"), Terms("Điều khoản"), Privacy("Quyền riêng tư")
 }
 
 enum class LoadingStage { Preprocessing, Uploading, Analyzing }
@@ -64,6 +65,8 @@ data class AppUiState(
     val settingsError: String? = null,
     val connectionMessage: String? = null,
     val checkingServer: Boolean = false,
+    val mode: AnalysisMode = AnalysisMode.Clinical,
+    val catalogMode: AnalysisMode = AnalysisMode.Clinical,
     val classes: List<ClassInfo> = emptyList(),
     val classesError: String? = null,
     val loadingClasses: Boolean = false,
@@ -81,7 +84,11 @@ open class SkinAppViewModel(
 ) : ViewModel() {
     private val initialData = settings.load()
     private val _uiState = MutableStateFlow(
-        AppUiState(appData = initialData, serverDraft = initialData.serverUrl.ifBlank { defaultServerUrl }),
+        AppUiState(
+            appData = initialData,
+            serverDraft = initialData.serverUrl.ifBlank { defaultServerUrl },
+            mode = AnalysisMode.fromApi(initialData.lastMode),
+        ),
     )
     val uiState: StateFlow<AppUiState> = _uiState.asStateFlow()
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
@@ -118,6 +125,24 @@ open class SkinAppViewModel(
         if (target == AppScreen.Analyze && !_uiState.value.appData.imageOnboardingSeen) {
             _uiState.update { it.copy(screen = AppScreen.Home) }
         } else navigate(target)
+    }
+
+    fun setMode(mode: AnalysisMode) {
+        if (_uiState.value.mode == mode) return
+        if (_uiState.value.isAnalyzing) cancelAnalysis()
+        _uiState.update { it.copy(mode = mode, result = null, resultUiState = ResultUiState.Idle, analysisError = null) }
+        updateData { it.copy(lastMode = mode.apiValue) }
+    }
+
+    fun startWithMode(mode: AnalysisMode) {
+        setMode(mode)
+        navigate(AppScreen.Analyze)
+    }
+
+    fun setCatalogMode(mode: AnalysisMode) {
+        if (_uiState.value.catalogMode == mode) return
+        _uiState.update { it.copy(catalogMode = mode, classes = emptyList()) }
+        refreshClasses()
     }
 
     fun finishImageOnboarding() {
@@ -200,7 +225,7 @@ open class SkinAppViewModel(
                 }
             }
             try {
-                val response = analyzeImage(serverUrl, image)
+                val response = analyzeImage(serverUrl, image, state.mode)
                 if (generation != analysisGeneration) return@launch
                 updateData { saveHistory(it, response) }
                 _uiState.update { it.copy(result = response, resultUiState = ResultUiState.Success(response), screen = AppScreen.Result) }
@@ -278,7 +303,8 @@ open class SkinAppViewModel(
             try {
                 val health = checkServer(requestedUrl)
                 if (serverUrl == requestedUrl) {
-                    _uiState.update { it.copy(connectionMessage = "Đã kết nối · ${health.model.name} · ${health.classCount} nhóm") }
+                    val names = health.models.ifEmpty { listOf(health.model) }.joinToString(" và ") { it.dataset.ifBlank { it.name } }
+                    _uiState.update { it.copy(connectionMessage = "Đã kết nối · $names") }
                 }
             } catch (_: CancellationException) {
                 // Server changed or a newer check started.
@@ -295,10 +321,11 @@ open class SkinAppViewModel(
     fun refreshClasses() {
         catalogJob?.cancel()
         val requestedUrl = serverUrl
+        val requestedMode = _uiState.value.catalogMode
         _uiState.update { it.copy(loadingClasses = true, classesError = null) }
         catalogJob = viewModelScope.launch {
             try {
-                val response = loadClasses(requestedUrl)
+                val response = loadClasses(requestedUrl, requestedMode)
                 if (serverUrl == requestedUrl) _uiState.update { it.copy(classes = response.classes) }
             } catch (_: CancellationException) {
                 // Server changed or a newer refresh started.

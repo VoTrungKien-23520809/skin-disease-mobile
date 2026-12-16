@@ -65,9 +65,9 @@ class SkinAppViewModelTest {
 
     private fun createViewModel(settings: MemorySettings): SkinAppViewModel {
         val repository = object : AnalysisRepository {
-            override suspend fun analyze(serverUrl: String, image: SelectedImage): PredictResponse = error("Not used")
+            override suspend fun analyze(serverUrl: String, image: SelectedImage, mode: vn.edu.uit.skindisease.model.AnalysisMode): PredictResponse = error("Not used")
             override suspend fun health(serverUrl: String): HealthResponse = error("Not used")
-            override suspend fun classes(serverUrl: String): ClassesResponse = error("Not used")
+            override suspend fun classes(serverUrl: String, mode: vn.edu.uit.skindisease.model.AnalysisMode): ClassesResponse = error("Not used")
         }
         return SkinAppViewModel(
             AnalyzeImageUseCase(repository), CheckServerUseCase(repository), LoadClassesUseCase(repository),

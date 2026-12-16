@@ -36,17 +36,17 @@ class AppUseCasesTest {
     fun analyzeRejectsEmptyAndOversizedImagesBeforeNetwork() {
         runBlocking {
             val repository = object : AnalysisRepository {
-                override suspend fun analyze(serverUrl: String, image: SelectedImage): PredictResponse =
+                override suspend fun analyze(serverUrl: String, image: SelectedImage, mode: vn.edu.uit.skindisease.model.AnalysisMode): PredictResponse =
                     error("Network must not be called")
                 override suspend fun health(serverUrl: String): HealthResponse = error("Unexpected")
-                override suspend fun classes(serverUrl: String): ClassesResponse = error("Unexpected")
+                override suspend fun classes(serverUrl: String, mode: vn.edu.uit.skindisease.model.AnalysisMode): ClassesResponse = error("Unexpected")
             }
             val useCase = AnalyzeImageUseCase(repository)
             assertFailsWith<IllegalArgumentException> {
-                useCase("http://server", SelectedImage(byteArrayOf(), "empty.jpg", "image/jpeg"))
+                useCase("http://server", SelectedImage(byteArrayOf(), "empty.jpg", "image/jpeg"), vn.edu.uit.skindisease.model.AnalysisMode.Clinical)
             }
             assertFailsWith<IllegalArgumentException> {
-                useCase("http://server", SelectedImage(ByteArray(10 * 1024 * 1024 + 1), "big.jpg", "image/jpeg"))
+                useCase("http://server", SelectedImage(ByteArray(10 * 1024 * 1024 + 1), "big.jpg", "image/jpeg"), vn.edu.uit.skindisease.model.AnalysisMode.Clinical)
             }
         }
     }

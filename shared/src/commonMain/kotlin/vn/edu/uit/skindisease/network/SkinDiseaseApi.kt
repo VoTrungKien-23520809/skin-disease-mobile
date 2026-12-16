@@ -18,6 +18,7 @@ import vn.edu.uit.skindisease.model.PredictResponse
 import vn.edu.uit.skindisease.model.HealthResponse
 import vn.edu.uit.skindisease.model.ClassesResponse
 import vn.edu.uit.skindisease.model.SelectedImage
+import vn.edu.uit.skindisease.model.AnalysisMode
 
 class SkinDiseaseApi(
     baseUrl: String = platformApiBaseUrl(),
@@ -45,18 +46,18 @@ class SkinDiseaseApi(
         return response.body()
     }
 
-    suspend fun classes(): ClassesResponse {
-        val response = client.get("$baseUrl/v1/classes")
+    suspend fun classes(mode: AnalysisMode): ClassesResponse {
+        val response = client.get("$baseUrl/v1/classes?mode=${mode.apiValue}")
         if (!response.status.isSuccess()) throw ApiException(response.status.value)
         return response.body()
     }
 
-    suspend fun predict(image: SelectedImage): PredictResponse {
+    suspend fun predict(image: SelectedImage, mode: AnalysisMode): PredictResponse {
         val safeFilename = image.filename
             .replace('"', '_')
             .replace('\r', '_')
             .replace('\n', '_')
-        val response = client.post("$baseUrl/v1/explain") {
+        val response = client.post("$baseUrl/v1/explain?mode=${mode.apiValue}") {
             setBody(
                 MultiPartFormDataContent(
                     formData {

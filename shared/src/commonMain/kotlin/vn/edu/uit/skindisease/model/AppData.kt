@@ -11,6 +11,9 @@ data class HistoryEntry(
     val confidence: Double,
     val imageHashPrefix: String,
     val confidenceKind: String = "raw_softmax",
+    val mode: String = "clinical",
+    val lowConfidence: Boolean = false,
+    val topThree: List<String> = emptyList(),
 )
 
 @Serializable
@@ -19,5 +22,6 @@ data class AppData(
     val historyEnabled: Boolean = false,
     val consentAcknowledged: Boolean = false,
     val imageOnboardingSeen: Boolean = false,
+    val lastMode: String = "clinical",
     val history: List<HistoryEntry> = emptyList(),
 )
