@@ -138,7 +138,8 @@ fun App(
                 ) { screen ->
                 when (screen) {
                     AppScreen.Home -> HomeScreen(
-                        onStart = { viewModel.navigate(AppScreen.Analyze) },
+                        onStart = { viewModel.startWithMode(vn.edu.uit.skindisease.model.AnalysisMode.Clinical) },
+                        onStartDermoscopy = { viewModel.startWithMode(vn.edu.uit.skindisease.model.AnalysisMode.Dermoscopy) },
                         onHistory = { viewModel.navigate(AppScreen.History) },
                         onCatalog = { viewModel.navigate(AppScreen.Catalog) },
                         historyCount = state.appData.history.size,

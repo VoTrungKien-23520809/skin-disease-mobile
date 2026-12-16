@@ -123,6 +123,7 @@ fun HomeScreen(
     onHistory: () -> Unit,
     onCatalog: () -> Unit,
     historyCount: Int,
+    onStartDermoscopy: () -> Unit = {},
     bottomContentPadding: Dp = 0.dp,
 ) {
     ScreenColumn(bottomContentPadding) {
@@ -147,7 +148,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth().height(54.dp),
             shape = MaterialTheme.shapes.medium,
         ) {
-            Text("Bắt đầu phân tích", fontWeight = FontWeight.Bold)
+            Text("Chụp / chọn ảnh da", fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(SkinSpacing.Sm))
             Icon(
                 Icons.AutoMirrored.Rounded.ArrowForward,
@@ -171,6 +172,31 @@ fun HomeScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+
+        Card(
+            onClick = onStartDermoscopy,
+            shape = MaterialTheme.shapes.medium,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(SkinSpacing.Lg),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Md),
+            ) {
+                SkinIconBadge(Icons.Rounded.Search, contentDescription = null, size = 40.dp, iconSize = 21.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Phân tích ảnh kính soi da", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Dành cho ảnh đã chụp qua kính soi da (bác sĩ, phòng khám). Chỉ tải ảnh lên, không chụp trực tiếp.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(Icons.Rounded.ChevronRight, contentDescription = "Mở phân tích ảnh kính soi da")
+            }
         }
 
         if (historyCount > 0) {
@@ -271,11 +297,14 @@ fun AnalyzeScreen(
     bottomContentPadding: Dp = 0.dp,
 ) {
     var showTips by remember { mutableStateOf(false) }
+    val uploadOnly = mode == AnalysisMode.Dermoscopy
+    val takePhoto = if (uploadOnly) null else onTakePhoto
     ScreenColumn(bottomContentPadding) {
-        Text(if (image == null) "Thêm ảnh vùng da" else "Kiểm tra lại ảnh",
+        Text(if (image == null) (if (uploadOnly) "Tải ảnh kính soi da" else "Thêm ảnh vùng da") else "Kiểm tra lại ảnh",
             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(
-            if (image == null) "Chụp gần một vùng da, giữ máy ổn định và dùng ánh sáng đều."
+            if (image == null && uploadOnly) "Chọn ảnh đã chụp qua kính soi da từ thư viện. Điện thoại thường không chụp được ảnh soi da nên chế độ này chỉ cho tải ảnh lên."
+            else if (image == null) "Chụp gần một vùng da, giữ máy ổn định và dùng ánh sáng đều."
             else "Đảm bảo vùng cần xem nằm rõ trong khung trước khi gửi.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -287,7 +316,7 @@ fun AnalyzeScreen(
                     image = image,
                     enabled = !isAnalyzing && !isPreparingImage,
                     onPickImage = onPickImage,
-                    onTakePhoto = onTakePhoto,
+                    onTakePhoto = takePhoto,
                     onRotateImage = onRotateImage,
                     onCropImage = onCropImage,
                     onClearImage = onClearImage,
@@ -296,8 +325,9 @@ fun AnalyzeScreen(
                 EmptyImagePicker(
                     isPreparing = isPreparingImage,
                     onPickImage = onPickImage,
-                    onTakePhoto = onTakePhoto,
+                    onTakePhoto = takePhoto,
                     enabled = !isAnalyzing,
+                    uploadOnly = uploadOnly,
                 )
             }
         }
@@ -376,6 +406,7 @@ private fun EmptyImagePicker(
     onPickImage: (() -> Unit)?,
     onTakePhoto: (() -> Unit)?,
     enabled: Boolean,
+    uploadOnly: Boolean = false,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(SkinSpacing.Md)) {
         Card(
@@ -400,7 +431,7 @@ private fun EmptyImagePicker(
                             size = 58.dp,
                             iconSize = SkinIconSize.Large,
                         )
-                        Text("Chạm để chọn ảnh", fontWeight = FontWeight.SemiBold)
+                        Text(if (uploadOnly) "Chạm để tải ảnh soi da lên" else "Chạm để chọn ảnh", fontWeight = FontWeight.SemiBold)
                         Text("JPG · PNG · WebP", style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -415,9 +446,9 @@ private fun EmptyImagePicker(
             ) {
                 Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
                 Spacer(Modifier.width(SkinSpacing.Sm))
-                Text("Thư viện")
+                Text(if (uploadOnly) "Chọn ảnh từ thư viện" else "Thư viện")
             }
-            OutlinedButton(
+            if (!uploadOnly) OutlinedButton(
                 onClick = { onTakePhoto?.invoke() },
                 enabled = enabled && onTakePhoto != null && !isPreparing,
                 modifier = Modifier.weight(1f),
@@ -428,9 +459,15 @@ private fun EmptyImagePicker(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Sm)) {
-            QualityHint("Cận cảnh", Modifier.weight(1f))
-            QualityHint("Đủ sáng", Modifier.weight(1f))
-            QualityHint("Rõ nét", Modifier.weight(1f))
+            if (uploadOnly) {
+                QualityHint("Ảnh soi da", Modifier.weight(1f))
+                QualityHint("Tổn thương ở giữa", Modifier.weight(1f))
+                QualityHint("Rõ nét", Modifier.weight(1f))
+            } else {
+                QualityHint("Cận cảnh", Modifier.weight(1f))
+                QualityHint("Đủ sáng", Modifier.weight(1f))
+                QualityHint("Rõ nét", Modifier.weight(1f))
+            }
         }
     }
 }
@@ -464,7 +501,7 @@ private fun SelectedImageCard(
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     PreviewAction(Icons.Rounded.PhotoLibrary, "Đổi", enabled && onPickImage != null) { onPickImage?.invoke() }
-                    PreviewAction(Icons.Rounded.PhotoCamera, "Chụp lại", enabled && onTakePhoto != null) { onTakePhoto?.invoke() }
+                    if (onTakePhoto != null) PreviewAction(Icons.Rounded.PhotoCamera, "Chụp lại", enabled) { onTakePhoto() }
                     PreviewAction(Icons.AutoMirrored.Rounded.RotateRight, "Xoay", enabled && onRotateImage != null) { onRotateImage?.invoke() }
                     PreviewAction(Icons.Rounded.Crop, "Cắt", enabled && onCropImage != null) { onCropImage?.invoke() }
                 }
@@ -1333,7 +1370,7 @@ private fun ModePicker(mode: AnalysisMode, enabled: Boolean, onModeChange: (Anal
                     )
                     Text(option.label, fontWeight = FontWeight.Bold)
                     Text(
-                        if (option == AnalysisMode.Clinical) "DermNet · 23 nhóm" else "HAM10000 · 7 lớp",
+                        if (option == AnalysisMode.Clinical) "Chụp hoặc chọn ảnh" else "Chỉ tải ảnh lên",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
