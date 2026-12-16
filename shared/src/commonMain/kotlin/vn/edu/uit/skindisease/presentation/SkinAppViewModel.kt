@@ -29,10 +29,10 @@ import vn.edu.uit.skindisease.network.ApiException
 import vn.edu.uit.skindisease.network.platformApiBaseUrl
 
 enum class AppScreen(val title: String) {
-    Home("Trang chủ"), Analyze("Kiểm tra ảnh"), Result("Kết quả"),
-    History("Lịch sử"), Catalog("Danh mục bệnh"), About("Giới thiệu"),
-    Onboarding("Trước khi chụp"), Crop("Cắt ảnh"), HistoryDetail("Chi tiết"),
-    DeveloperSettings("Cài đặt máy chủ"), Terms("Điều khoản"), Privacy("Quyền riêng tư")
+    Home("Trang chủ"), Analyze("Phân tích ảnh"), Result("Kết quả"),
+    History("Lịch sử"), Catalog("Danh mục bệnh"), About("Thông tin"),
+    Onboarding("Bắt đầu"), Crop("Cắt ảnh"), HistoryDetail("Chi tiết kết quả"),
+    DeveloperSettings("Cài đặt nhà phát triển"), Terms("Điều khoản"), Privacy("Quyền riêng tư")
 }
 
 enum class LoadingStage { Preprocessing, Uploading, Analyzing }

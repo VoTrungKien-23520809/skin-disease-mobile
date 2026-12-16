@@ -1,48 +1,78 @@
 package vn.edu.uit.skindisease.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.RotateRight
-import androidx.compose.material.icons.outlined.Biotech
-import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Crop
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.ListAlt
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.PrivacyTip
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.RotateRight
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.Analytics
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Compare
+import androidx.compose.material.icons.rounded.Crop
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.ImageNotSupported
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,124 +80,186 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.decodeToImageBitmap
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.decodeToImageBitmap
 import vn.edu.uit.skindisease.model.AnalysisMode
 import vn.edu.uit.skindisease.model.ClassInfo
 import vn.edu.uit.skindisease.model.HistoryEntry
 import vn.edu.uit.skindisease.model.PredictResponse
-import vn.edu.uit.skindisease.model.PredictionItem
 import vn.edu.uit.skindisease.model.SelectedImage
-import vn.edu.uit.skindisease.presentation.LoadingStage
 import vn.edu.uit.skindisease.presentation.ResultUiState
 import vn.edu.uit.skindisease.storage.currentTimeMillis
 import vn.edu.uit.skindisease.storage.formatLocalDateTime
 import kotlin.io.encoding.Base64
 
-// ----------------------------------------------------------------------------- Trang chủ
-
 @Composable
 fun HomeScreen(
-    onStartMode: (AnalysisMode) -> Unit,
+    onStart: () -> Unit,
     onHistory: () -> Unit,
     onCatalog: () -> Unit,
-    recent: List<HistoryEntry>,
-    onEntryClick: (HistoryEntry) -> Unit,
+    historyCount: Int,
+    bottomContentPadding: Dp = 0.dp,
 ) {
-    ScreenColumn {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Kiểm tra một vùng da", style = MaterialTheme.typography.headlineSmall)
-            MutedText("Chụp hoặc chọn ảnh, hệ thống gợi ý 3 nhóm bệnh phù hợp nhất kèm độ tin cậy. Kết quả chỉ để tham khảo trước khi đi khám.")
-        }
-
-        SectionTitle("Bạn có loại ảnh nào?")
-        ListGroup(
-            listOf(
-                {
-                    ListRow(
-                        title = AnalysisMode.Clinical.label,
-                        subtitle = "Chụp bằng camera điện thoại. Gợi ý trong 23 nhóm bệnh da.",
-                        leading = Icons.Outlined.PhotoCamera,
-                        onClick = { onStartMode(AnalysisMode.Clinical) },
-                    )
-                },
-                {
-                    ListRow(
-                        title = "Ảnh qua kính soi da",
-                        subtitle = "Dành cho nốt ruồi, đốm sắc tố. Gợi ý trong 7 loại tổn thương.",
-                        leading = Icons.Outlined.Biotech,
-                        onClick = { onStartMode(AnalysisMode.Dermoscopy) },
-                    )
-                },
-            ),
+    ScreenColumn(bottomContentPadding) {
+        Text(
+            "DERMA  /  RESEARCH",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
         )
-
-        SectionTitle("Kết quả gần đây", action = {
-            if (recent.isNotEmpty()) TextButton(onClick = onHistory) { Text("Xem tất cả") }
-        })
-        if (recent.isEmpty()) {
-            SectionCard { MutedText("Chưa có kết quả nào được lưu. Bấm “Lưu” ở màn kết quả hoặc bật tự động lưu trong mục Lịch sử nếu bạn muốn xem lại sau.", small = true) }
-        } else {
-            ListGroup(recent.map { entry ->
-                {
-                    ListRow(
-                        title = entry.groupName,
-                        subtitle = "${modeLabel(entry.mode)} · ${formatLocalDateTime(entry.createdAtMillis)}",
-                        trailingText = formatPercent(entry.confidence),
-                        onClick = { onEntryClick(entry) },
-                    )
-                }
-            })
+        Text(
+            if (historyCount == 0) "Hiểu mô hình qua\nmột ảnh da."
+            else "Sẵn sàng cho một\nlần phân tích mới?",
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            "Ảnh chụp thường được so với 23 nhóm bệnh da (DermNet); ảnh kính soi da được so với 7 lớp tổn thương (HAM10000).",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(
+            onClick = onStart,
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            Text("Bắt đầu phân tích", fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(SkinSpacing.Sm))
+            Icon(
+                Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                modifier = Modifier.size(SkinIconSize.Small),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Rounded.Shield,
+                contentDescription = null,
+                modifier = Modifier.size(SkinIconSize.Small),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                "Chỉ gửi ảnh khi bạn xác nhận. Không lưu ảnh gốc trong lịch sử.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
-        SectionTitle("Tìm hiểu thêm")
-        ListGroup(listOf({
-            ListRow("Danh mục bệnh mô hình nhận biết", "23 nhóm ảnh thường và 7 loại tổn thương soi da",
-                leading = Icons.Outlined.ListAlt, onClick = onCatalog)
-        }))
+        if (historyCount > 0) {
+            Card(
+                onClick = onHistory,
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(SkinSpacing.Lg),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Md),
+                ) {
+                    SkinIconBadge(Icons.Rounded.History, contentDescription = null, size = 40.dp, iconSize = 21.dp)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Kết quả gần đây", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "$historyCount kết quả đang lưu trên thiết bị",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = "Mở lịch sử")
+                }
+            }
+        }
 
-        DisclaimerFooter()
+        SectionHeading("Khám phá")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Card(onClick = onCatalog, shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.weight(1f),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkinIconBadge(Icons.Rounded.Category, contentDescription = null, size = 40.dp, iconSize = 21.dp)
+                    Text("Danh mục bệnh", fontWeight = FontWeight.Bold)
+                    Text("23 nhóm · 7 lớp soi da", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Card(onClick = onHistory, shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.weight(1f),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkinIconBadge(Icons.Rounded.History, contentDescription = null, size = 40.dp, iconSize = 21.dp)
+                    Text("Lịch sử", fontWeight = FontWeight.Bold)
+                    Text(if (historyCount == 0) "Chưa có kết quả" else "$historyCount kết quả đã lưu",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        SectionHeading("Trước khi bắt đầu")
+        Card(shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                StepLine("01", "Chọn loại ảnh: chụp thường hay kính soi da")
+                HorizontalDivider()
+                StepLine("02", "Kiểm tra ảnh trước khi gửi")
+                HorizontalDivider()
+                StepLine("03", "Xem top-3, độ tin cậy và bản đồ Grad-CAM")
+            }
+        }
+        Text(
+            "Công cụ nghiên cứu · không thay thế đánh giá của bác sĩ.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
-// ----------------------------------------------------------------------------- Kiểm tra ảnh
-
 @Composable
 fun AnalyzeScreen(
-    mode: AnalysisMode,
-    onModeChange: (AnalysisMode) -> Unit,
     image: SelectedImage?,
     isPreparingImage: Boolean,
     imageError: String?,
     consentAcknowledged: Boolean,
     isAnalyzing: Boolean,
     resultUiState: ResultUiState,
+    mode: AnalysisMode,
+    onModeChange: (AnalysisMode) -> Unit,
     onPickImage: (() -> Unit)?,
     onTakePhoto: (() -> Unit)?,
     onRotateImage: (() -> Unit)?,
@@ -176,151 +268,175 @@ fun AnalyzeScreen(
     onConsentChanged: (Boolean) -> Unit,
     onAnalyze: () -> Unit,
     onCancel: () -> Unit,
+    bottomContentPadding: Dp = 0.dp,
 ) {
     var showTips by remember { mutableStateOf(false) }
-    val busy = isAnalyzing || isPreparingImage
-    ScreenColumn {
-        Column(verticalArrangement = Arrangement.spacedBy(SkinSpacing.Sm)) {
-            Text("Loại ảnh", style = MaterialTheme.typography.titleSmall)
-            ModeSelector(selected = mode, onSelect = onModeChange, enabled = !busy)
-            MutedText(
-                when (mode) {
-                    AnalysisMode.Clinical -> "Ảnh chụp bằng điện thoại. Mô hình DermNet, gợi ý trong 23 nhóm bệnh da."
-                    AnalysisMode.Dermoscopy -> "Ảnh chụp qua kính soi da, tổn thương nằm giữa khung. Mô hình HAM10000, 7 loại tổn thương."
-                },
-                small = true,
-            )
+    ScreenColumn(bottomContentPadding) {
+        Text(if (image == null) "Thêm ảnh vùng da" else "Kiểm tra lại ảnh",
+            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(
+            if (image == null) "Chụp gần một vùng da, giữ máy ổn định và dùng ánh sáng đều."
+            else "Đảm bảo vùng cần xem nằm rõ trong khung trước khi gửi.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ModePicker(mode = mode, enabled = !isAnalyzing && !isPreparingImage, onModeChange = onModeChange)
+
+        Crossfade(targetState = image != null, animationSpec = tween(220), label = "Trạng thái ảnh") { hasImage ->
+            if (hasImage && image != null) {
+                SelectedImageCard(
+                    image = image,
+                    enabled = !isAnalyzing && !isPreparingImage,
+                    onPickImage = onPickImage,
+                    onTakePhoto = onTakePhoto,
+                    onRotateImage = onRotateImage,
+                    onCropImage = onCropImage,
+                    onClearImage = onClearImage,
+                )
+            } else {
+                EmptyImagePicker(
+                    isPreparing = isPreparingImage,
+                    onPickImage = onPickImage,
+                    onTakePhoto = onTakePhoto,
+                    enabled = !isAnalyzing,
+                )
+            }
         }
 
-        if (image == null) {
-            EmptyImageArea(isPreparingImage, onPickImage, onTakePhoto, enabled = !busy)
-        } else {
-            SelectedImageArea(image, enabled = !busy, onPickImage, onTakePhoto, onRotateImage, onCropImage, onClearImage)
-        }
         if (onPickImage == null && onTakePhoto == null) {
-            Notice(NoticeKind.Info, null, "Thiết bị này chưa kết nối bộ chọn ảnh.")
+            NoticeCard("Bộ chọn ảnh chưa được kết nối trên thiết bị này.")
         }
-        imageError?.let { Notice(NoticeKind.Danger, "Không đọc được ảnh", it) }
+        if (image == null) ImageTips(showTips) { showTips = !showTips }
+        if (isPreparingImage) AnalysisStepper(vn.edu.uit.skindisease.presentation.LoadingStage.Preprocessing)
+        imageError?.let { ErrorNotice(it) }
 
-        if (image != null) {
-            Row(
-                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
-                    .clickable(enabled = !busy) { onConsentChanged(!consentAcknowledged) }
-                    .padding(vertical = SkinSpacing.Xs),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Checkbox(checked = consentAcknowledged, onCheckedChange = null, enabled = !busy,
-                    modifier = Modifier.padding(top = 2.dp, end = SkinSpacing.Md))
-                MutedText("Tôi đồng ý gửi ảnh này lên máy chủ để phân tích và hiểu rằng kết quả không thay thế bác sĩ.", small = true)
-            }
-            Button(
-                onClick = onAnalyze,
-                enabled = consentAcknowledged && !busy,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = MaterialTheme.shapes.small,
-            ) {
-                Text(if (isAnalyzing) "Đang phân tích…" else "Phân tích ảnh")
+        AnimatedVisibility(visible = image != null, enter = fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 8 }) {
+            Column(verticalArrangement = Arrangement.spacedBy(SkinSpacing.Md)) {
+                Card(
+                    onClick = { onConsentChanged(!consentAcknowledged) },
+                    enabled = !isAnalyzing && !isPreparingImage,
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(SkinSpacing.Md), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = consentAcknowledged,
+                            onCheckedChange = null,
+                            enabled = !isAnalyzing && !isPreparingImage,
+                        )
+                        Spacer(Modifier.width(SkinSpacing.Sm))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SkinSpacing.Xs)) {
+                            Text("Cho phép gửi ảnh này", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Ảnh chỉ được gửi khi bạn bấm Phân tích. Kết quả phục vụ nghiên cứu, không thay thế bác sĩ.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+                AnimatedPrimaryButton(
+                    onClick = onAnalyze,
+                    enabled = consentAcknowledged && !isAnalyzing && !isPreparingImage,
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                ) {
+                    if (isAnalyzing) {
+                        CircularProgressIndicator(Modifier.size(22.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                        Spacer(Modifier.width(SkinSpacing.Md))
+                    } else {
+                        Icon(Icons.Rounded.Analytics, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
+                        Spacer(Modifier.width(SkinSpacing.Sm))
+                    }
+                    Text(
+                        when {
+                            isAnalyzing -> "Đang phân tích…"
+                            !consentAcknowledged -> "Xác nhận đồng ý để tiếp tục"
+                            else -> "Phân tích ảnh"
+                        },
+                    )
+                }
             }
         }
+
+        if (image != null) ImageTips(showTips) { showTips = !showTips }
 
         if (isAnalyzing && resultUiState is ResultUiState.Loading) {
-            Column(verticalArrangement = Arrangement.spacedBy(SkinSpacing.Sm)) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                MutedText(
-                    when (resultUiState.stage) {
-                        LoadingStage.Preprocessing -> "Đang chuẩn bị ảnh…"
-                        LoadingStage.Uploading -> "Đang gửi ảnh lên máy chủ…"
-                        LoadingStage.Analyzing -> "Mô hình đang phân tích ảnh…"
-                    },
-                    small = true,
-                )
-                TextButton(onClick = onCancel) { Text("Hủy") }
-            }
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            AnalysisStepper(resultUiState.stage)
+            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Hủy yêu cầu") }
         }
-        if (isPreparingImage) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (resultUiState is ResultUiState.Error) AnalysisErrorCard(resultUiState.kind, resultUiState.message, onAnalyze)
-
-        TextButton(onClick = { showTips = !showTips }, contentPadding = PaddingValues(0.dp)) {
-            Text(if (showTips) "Ẩn hướng dẫn chụp" else "Hướng dẫn chụp ảnh")
-            Icon(if (showTips) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, contentDescription = null)
-        }
-        AnimatedVisibility(showTips) { PhotoTips(mode) }
+        if (resultUiState is ResultUiState.Error) AnalysisErrorCard(
+            resultUiState.kind, resultUiState.message, onAnalyze)
     }
 }
 
 @Composable
-private fun PhotoTips(mode: AnalysisMode) {
-    SectionCard {
-        val tips = when (mode) {
-            AnalysisMode.Clinical -> listOf(
-                "Chụp gần, vùng da cần xem chiếm phần lớn khung hình.",
-                "Dùng ánh sáng tự nhiên, tránh đèn flash làm lóa.",
-                "Giữ máy ổn định để ảnh rõ nét; không dùng bộ lọc.",
-                "Mỗi ảnh chỉ một vùng tổn thương, tránh ảnh toàn thân.",
-            )
-            AnalysisMode.Dermoscopy -> listOf(
-                "Đặt kính soi da sát da, nốt cần xem nằm giữa khung.",
-                "Lau sạch mặt kính, tránh bọt khí và lông che tổn thương.",
-                "Chỉ dùng chế độ này cho ảnh soi da, không cho ảnh chụp thường.",
-            )
-        }
-        tips.forEachIndexed { index, tip ->
-            Row(horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Md)) {
-                Text("${index + 1}.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                Text(tip, style = MaterialTheme.typography.bodySmall)
+private fun EmptyImagePicker(
+    isPreparing: Boolean,
+    onPickImage: (() -> Unit)?,
+    onTakePhoto: (() -> Unit)?,
+    enabled: Boolean,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(SkinSpacing.Md)) {
+        Card(
+            onClick = { onPickImage?.invoke() },
+            enabled = enabled && onPickImage != null && !isPreparing,
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Box(Modifier.fillMaxWidth().height(190.dp).padding(SkinSpacing.Md), contentAlignment = Alignment.Center) {
+                DashedUploadFrame(Modifier.fillMaxSize())
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SkinSpacing.Sm)) {
+                    if (isPreparing) {
+                        CircularProgressIndicator(Modifier.size(36.dp), strokeWidth = 3.dp)
+                        Text("Đang chuẩn bị ảnh…", fontWeight = FontWeight.SemiBold)
+                    } else {
+                        SkinIconBadge(
+                            icon = Icons.Rounded.AddPhotoAlternate,
+                            contentDescription = null,
+                            size = 58.dp,
+                            iconSize = SkinIconSize.Large,
+                        )
+                        Text("Chạm để chọn ảnh", fontWeight = FontWeight.SemiBold)
+                        Text("JPG · PNG · WebP", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun EmptyImageArea(isPreparing: Boolean, onPickImage: (() -> Unit)?, onTakePhoto: (() -> Unit)?, enabled: Boolean) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(SkinSpacing.Lg), verticalArrangement = Arrangement.spacedBy(SkinSpacing.Md)) {
-            Box(
-                Modifier.fillMaxWidth().height(170.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.small),
-                contentAlignment = Alignment.Center,
+        Row(horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Md)) {
+            OutlinedButton(
+                onClick = { onPickImage?.invoke() },
+                enabled = enabled && onPickImage != null && !isPreparing,
+                modifier = Modifier.weight(1f),
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, tint = MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.size(SkinIconSize.Hero))
-                    MutedText(if (isPreparing) "Đang chuẩn bị ảnh…" else "Chưa có ảnh", small = true)
-                }
+                Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
+                Spacer(Modifier.width(SkinSpacing.Sm))
+                Text("Thư viện")
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Md)) {
-                OutlinedButton(
-                    onClick = { onPickImage?.invoke() },
-                    enabled = enabled && onPickImage != null && !isPreparing,
-                    modifier = Modifier.weight(1f).height(46.dp),
-                    shape = MaterialTheme.shapes.small,
-                ) {
-                    Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
-                    Spacer(Modifier.width(SkinSpacing.Sm))
-                    Text("Thư viện")
-                }
-                Button(
-                    onClick = { onTakePhoto?.invoke() },
-                    enabled = enabled && onTakePhoto != null && !isPreparing,
-                    modifier = Modifier.weight(1f).height(46.dp),
-                    shape = MaterialTheme.shapes.small,
-                ) {
-                    Icon(Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
-                    Spacer(Modifier.width(SkinSpacing.Sm))
-                    Text("Chụp ảnh")
-                }
+            OutlinedButton(
+                onClick = { onTakePhoto?.invoke() },
+                enabled = enabled && onTakePhoto != null && !isPreparing,
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
+                Spacer(Modifier.width(SkinSpacing.Sm))
+                Text("Chụp ảnh")
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Sm)) {
+            QualityHint("Cận cảnh", Modifier.weight(1f))
+            QualityHint("Đủ sáng", Modifier.weight(1f))
+            QualityHint("Rõ nét", Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun SelectedImageArea(
+private fun SelectedImageCard(
     image: SelectedImage,
     enabled: Boolean,
     onPickImage: (() -> Unit)?,
@@ -329,31 +445,77 @@ private fun SelectedImageArea(
     onCropImage: (() -> Unit)?,
     onClearImage: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column {
-            ImagePreview(image, 250)
-            Row(Modifier.fillMaxWidth().padding(horizontal = SkinSpacing.Xs, vertical = 2.dp)) {
-                ImageAction(Icons.Outlined.PhotoLibrary, "Đổi ảnh", enabled && onPickImage != null) { onPickImage?.invoke() }
-                ImageAction(Icons.Outlined.PhotoCamera, "Chụp lại", enabled && onTakePhoto != null) { onTakePhoto?.invoke() }
-                ImageAction(Icons.AutoMirrored.Outlined.RotateRight, "Xoay", enabled && onRotateImage != null) { onRotateImage?.invoke() }
-                ImageAction(Icons.Outlined.Crop, "Cắt", enabled && onCropImage != null) { onCropImage?.invoke() }
-                ImageAction(Icons.Outlined.Close, "Bỏ ảnh", enabled) { onClearImage() }
+    Column(verticalArrangement = Arrangement.spacedBy(SkinSpacing.Sm)) {
+        Box(Modifier.fillMaxWidth()) {
+            ImagePreview(image, 260)
+            Surface(
+                modifier = Modifier.align(Alignment.TopEnd).padding(SkinSpacing.Sm),
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.62f),
+            ) {
+                IconButton(onClick = onClearImage, enabled = enabled, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Bỏ ảnh", tint = Color.White)
+                }
             }
+            Surface(
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp),
+                color = Ink.copy(alpha = 0.92f),
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    PreviewAction(Icons.Rounded.PhotoLibrary, "Đổi", enabled && onPickImage != null) { onPickImage?.invoke() }
+                    PreviewAction(Icons.Rounded.PhotoCamera, "Chụp lại", enabled && onTakePhoto != null) { onTakePhoto?.invoke() }
+                    PreviewAction(Icons.AutoMirrored.Rounded.RotateRight, "Xoay", enabled && onRotateImage != null) { onRotateImage?.invoke() }
+                    PreviewAction(Icons.Rounded.Crop, "Cắt", enabled && onCropImage != null) { onCropImage?.invoke() }
+                }
+            }
+        }
+        Text(
+            image.filename,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "Kiểm tra vùng da cần phân tích trước khi gửi.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun ImageTips(showTips: Boolean, onToggle: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(SkinSpacing.Sm)) {
+        TextButton(onClick = onToggle) {
+            Icon(Icons.Rounded.Lightbulb, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
+            Spacer(Modifier.width(SkinSpacing.Sm))
+            Text(if (showTips) "Ẩn hướng dẫn chụp ảnh" else "Cách chọn ảnh phù hợp")
+        }
+        AnimatedVisibility(visible = showTips) {
+            NoticeCard("Chụp gần một vùng da, ánh sáng đều, không dùng bộ lọc. Tránh ảnh mờ, ảnh toàn thân hoặc nhiều vùng bệnh khác nhau trong cùng một ảnh.")
         }
     }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.ImageAction(
-    icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit,
+private fun RowScope.PreviewAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
 ) {
-    TextButton(onClick = onClick, enabled = enabled, modifier = Modifier.weight(1f),
-        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp)) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.weight(1f),
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = Color.White,
+            disabledContentColor = Color.White.copy(alpha = 0.38f),
+        ),
+        contentPadding = PaddingValues(horizontal = SkinSpacing.Xs, vertical = SkinSpacing.Sm),
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
             Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
@@ -361,7 +523,22 @@ private fun androidx.compose.foundation.layout.RowScope.ImageAction(
     }
 }
 
-// ----------------------------------------------------------------------------- Kết quả
+@Composable
+private fun QualityHint(text: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Text(
+            text,
+            modifier = Modifier.padding(horizontal = SkinSpacing.Sm, vertical = 6.dp),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
 
 @Composable
 fun ResultScreen(
@@ -370,122 +547,260 @@ fun ResultScreen(
     onSave: () -> Unit,
     onShare: ((String) -> Unit)?,
 ) {
-    val status = LocalStatusColors.current
-    var showHeatmap by remember(result.requestId) { mutableStateOf(true) }
-    var showDetails by remember(result.requestId) { mutableStateOf(false) }
-    val original by rememberBase64Image(result.explanation?.previewBase64)
-    val heatmap by rememberBase64Image(result.explanation?.imageBase64)
-    val modeLabel = result.modeLabelVi.ifBlank { modeLabel(result.mode) }
-    val threshold = result.confidenceThreshold
-
+    var showScore by remember(result.requestId) { mutableStateOf(false) }
+    LaunchedEffect(result.requestId) { delay(100); showScore = true }
+    val animatedScore by animateFloatAsState(
+        if (showScore) result.modelConfidence.toFloat().coerceIn(0f, 1f) else 0f,
+        animationSpec = tween(850), label = "Điểm mô hình")
+    var comparisonPosition by remember(result.requestId) { mutableStateOf(0.5f) }
+    var showTechnicalDetails by remember(result.requestId) { mutableStateOf(false) }
+    val method = when (val name = result.explanation?.method) {
+        "CBAM-SpatialAttention" -> "Chú ý CBAM"
+        null -> "Lớp phủ"
+        else -> name
+    }
+    val previewBytes = result.explanation?.previewBase64
+    val original by produceState<ImageBitmap?>(null, previewBytes) {
+        value = withContext(Dispatchers.Default) {
+            previewBytes?.let { runCatching { Base64.decode(it).decodeToImageBitmap() }.getOrNull() }
+        }
+    }
+    val heatmap by produceState<ImageBitmap?>(null, result.explanation?.imageBase64) {
+        value = withContext(Dispatchers.Default) {
+            result.explanation?.imageBase64?.let { runCatching { Base64.decode(it).decodeToImageBitmap() }.getOrNull() }
+        }
+    }
     ScreenColumn {
-        MutedText("$modeLabel · ${result.model.dataset.ifBlank { result.model.name }}", small = true)
+        ResultSummaryCard(result = result, score = animatedScore)
+        result.recommendation?.let { RecommendationCard(it) }
+        ResearchResultNotice()
 
-        if (result.lowConfidence) {
-            Notice(
-                NoticeKind.Warning,
-                result.recommendation?.title ?: "Chưa chắc chắn, nên đi khám",
-                result.recommendation?.message
-                    ?: "Độ tin cậy cao nhất dưới ${formatPercent(threshold)}. Bạn nên đến bác sĩ da liễu để được khám trực tiếp.",
+        SectionHeading("3 nhóm gần nhất")
+        Text(
+            if (result.confidenceKind == "temperature_scaled")
+                "Điểm đã hiệu chỉnh trên tập validation để giảm tự tin quá mức. Đây vẫn không phải xác suất mắc bệnh."
+            else
+                "Độ tin cậy của mô hình cho từng nhóm (ngưỡng ${thresholdText(result.confidenceThreshold)}), không phải xác suất mắc bệnh.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        PredictionRankingCard(result.topPredictions.take(3))
+
+        SectionHeading("Vùng ảnh ảnh hưởng đến kết quả")
+        Text(
+            if (original != null && heatmap != null) "Kéo thanh để so sánh vùng ảnh đã phân tích với bản đồ $method."
+            else "Bản đồ $method trên vùng ảnh đã phân tích.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        GradCamComparison(
+            original = original,
+            heatmap = heatmap,
+            revealFraction = comparisonPosition,
+            method = method,
+        )
+        if (original != null && heatmap != null) {
+            Slider(
+                value = comparisonPosition,
+                onValueChange = { comparisonPosition = it },
+                valueRange = 0.05f..0.95f,
             )
         }
+        Text(
+            "Bản đồ mô tả phản ứng của mô hình. Ranh giới tổn thương cần được đánh giá riêng.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
-        SectionCard(padding = SkinSpacing.Lg) {
-            MutedText(if (result.lowConfidence) "Gợi ý cao nhất (chưa đủ tin cậy)" else "Gợi ý phù hợp nhất", small = true)
-            Text(result.predictedGroup.displayNameVi, style = MaterialTheme.typography.titleLarge)
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Sm)) {
-                Text(formatPercent(result.modelConfidence), fontSize = 30.sp, fontWeight = FontWeight.SemiBold,
-                    color = if (result.lowConfidence) status.warningAccent else MaterialTheme.colorScheme.primary)
-                MutedText("độ tin cậy", modifier = Modifier.padding(bottom = 5.dp))
-            }
-            ConfidenceBar(result.modelConfidence, if (result.lowConfidence) status.warningAccent else MaterialTheme.colorScheme.primary,
-                height = 8.dp)
-            MutedText("Ngưỡng tin cậy của ứng dụng: ${formatPercent(threshold)}. Dưới ngưỡng, ứng dụng khuyên đi khám thay vì đưa ra gợi ý.", small = true)
+        TextButton(
+            onClick = { showTechnicalDetails = !showTechnicalDetails },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Rounded.Science, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
+            Spacer(Modifier.width(SkinSpacing.Sm))
+            Text("Thông tin mô hình", modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
+            Icon(
+                if (showTechnicalDetails) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                contentDescription = if (showTechnicalDetails) "Thu gọn" else "Mở rộng",
+            )
+        }
+        AnimatedVisibility(visible = showTechnicalDetails) {
+            TechnicalResultDetails(result)
         }
 
-        SectionTitle("3 gợi ý hàng đầu")
-        TopPredictions(result.topPredictions.take(3))
-
-        result.recommendation?.takeIf { !result.lowConfidence }?.let { rec ->
-            Notice(if (rec.level == "see_doctor_soon") NoticeKind.Danger else NoticeKind.Info, rec.title, rec.message)
-        }
-
-        if (original != null || heatmap != null) {
-            SectionTitle("Vùng ảnh mô hình chú ý")
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                SegmentedButton(selected = !showHeatmap, onClick = { showHeatmap = false },
-                    shape = SegmentedButtonDefaults.itemShape(0, 2), label = { Text("Ảnh đã gửi") })
-                SegmentedButton(selected = showHeatmap, onClick = { showHeatmap = true },
-                    shape = SegmentedButtonDefaults.itemShape(1, 2), label = { Text("Bản đồ Grad-CAM") })
-            }
-            val shown = if (showHeatmap) heatmap ?: original else original ?: heatmap
-            shown?.let {
-                Image(it, contentDescription = if (showHeatmap) "Bản đồ Grad-CAM" else "Ảnh đã gửi",
-                    modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium),
-                    contentScale = ContentScale.Crop)
-            }
-            MutedText("Màu đỏ, vàng là vùng ảnh hưởng nhiều nhất đến gợi ý. Đây không phải ranh giới tổn thương do bác sĩ xác định.", small = true)
-        }
-
-        TextButton(onClick = { showDetails = !showDetails }, contentPadding = PaddingValues(0.dp)) {
-            Text("Thông tin mô hình")
-            Icon(if (showDetails) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, contentDescription = null)
-        }
-        AnimatedVisibility(showDetails) { ModelDetails(result) }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Md)) {
-            OutlinedButton(onClick = onSave, modifier = Modifier.weight(1f).height(46.dp), shape = MaterialTheme.shapes.small) {
-                Icon(Icons.Outlined.BookmarkAdd, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = onSave, modifier = Modifier.weight(1f).height(50.dp)) {
+                Icon(Icons.Rounded.BookmarkAdd, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
                 Spacer(Modifier.width(SkinSpacing.Sm))
-                Text("Lưu")
+                Text("Lưu kết quả")
             }
-            OutlinedButton(
-                onClick = { onShare?.invoke(shareText(result)) },
-                enabled = onShare != null,
-                modifier = Modifier.weight(1f).height(46.dp),
-                shape = MaterialTheme.shapes.small,
-            ) {
-                Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
+            OutlinedButton(onClick = {
+                onShare?.invoke("Kết quả nghiên cứu Derma (${modeTitle(result.mode)}): ${result.predictedGroup.displayNameVi} " +
+                    "(${formatPercent(result.modelConfidence)} độ tin cậy" +
+                    (if (result.confidenceKind == "temperature_scaled") " đã hiệu chỉnh" else "") +
+                    "). Không phải xác suất mắc bệnh hay chẩn đoán y khoa.")
+            }, enabled = onShare != null, modifier = Modifier.weight(1f).height(50.dp)) {
+                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
                 Spacer(Modifier.width(SkinSpacing.Sm))
                 Text("Chia sẻ")
             }
         }
-        Button(onClick = onNewAnalysis, modifier = Modifier.fillMaxWidth().height(50.dp), shape = MaterialTheme.shapes.small) {
-            Text("Kiểm tra ảnh khác")
+        AnimatedPrimaryButton(onClick = onNewAnalysis, modifier = Modifier.fillMaxWidth().height(54.dp)) {
+            Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
+            Spacer(Modifier.width(SkinSpacing.Sm))
+            Text("Phân tích ảnh khác")
         }
-        DisclaimerFooter()
     }
 }
 
 @Composable
-private fun TopPredictions(predictions: List<PredictionItem>) {
-    val status = LocalStatusColors.current
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
+private fun ResultSummaryCard(result: PredictResponse, score: Float) {
+    val containerColor = if (result.lowConfidence) {
+        MaterialTheme.colorScheme.tertiaryContainer
+    } else {
+        MaterialTheme.colorScheme.primaryContainer
+    }
+    val contentColor = if (result.lowConfidence) {
+        MaterialTheme.colorScheme.onTertiaryContainer
+    } else {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    }
+    val accentColor = if (result.lowConfidence) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = containerColor, contentColor = contentColor),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(SkinSpacing.Xl), verticalArrangement = Arrangement.spacedBy(SkinSpacing.Md)) {
+            Text(
+                modeTitle(result.mode) + " · " + (result.model.dataset.ifBlank { result.model.name }),
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Sm)) {
+                Icon(
+                    if (result.lowConfidence) Icons.Rounded.WarningAmber else Icons.Rounded.Analytics,
+                    contentDescription = null,
+                    tint = accentColor,
+                )
+                Text(
+                    if (result.lowConfidence) "CHƯA CHẮC CHẮN, NÊN ĐI KHÁM" else "NHÓM ĐƯỢC XẾP CAO NHẤT",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = accentColor,
+                )
+            }
+            Text(
+                result.predictedGroup.displayNameVi,
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            if (result.lowConfidence) {
+                Text(
+                    "Nhóm cao nhất chỉ đạt độ tin cậy dưới ngưỡng ${thresholdText(result.confidenceThreshold)}.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Độ tin cậy",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    Text(formatPercent(score.toDouble()), fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                }
+                Surface(shape = RoundedCornerShape(50), color = accentColor.copy(alpha = 0.14f)) {
+                    Text(
+                        if (result.lowConfidence) "Cần thận trọng" else "Tham khảo",
+                        modifier = Modifier.padding(horizontal = SkinSpacing.Md, vertical = SkinSpacing.Sm),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = contentColor,
+                    )
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(8.dp).background(accentColor.copy(alpha = 0.18f), RoundedCornerShape(4.dp))) {
+                Box(Modifier.fillMaxWidth(score).height(8.dp).background(accentColor, RoundedCornerShape(4.dp)))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResearchResultNotice() {
+    Card(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(SkinSpacing.Lg),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Md),
+        ) {
+            Icon(
+                Icons.Rounded.Shield,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                "Tên nhóm có thể bao gồm nhiều tình trạng. Kết quả không xác nhận bệnh cụ thể và không thay thế bác sĩ da liễu.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PredictionRankingCard(predictions: List<vn.edu.uit.skindisease.model.PredictionItem>) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column {
-            predictions.forEachIndexed { index, item ->
-                Column(Modifier.fillMaxWidth().padding(horizontal = SkinSpacing.Lg, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(SkinSpacing.Sm)) {
-                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Md)) {
-                        Text("${index + 1}", style = MaterialTheme.typography.titleSmall,
-                            color = if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(item.displayNameVi, style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (index == 0) FontWeight.Medium else FontWeight.Normal)
-                            if (item.malignant) SmallTag(
-                                "Nhóm ác tính / tiền ung thư",
-                                if (item.probability >= 0.15) status.dangerAccent else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+        Column(Modifier.fillMaxWidth().padding(SkinSpacing.Lg)) {
+            predictions.forEachIndexed { index, prediction ->
+                val animatedProbability by animateFloatAsState(
+                    targetValue = prediction.probability.toFloat().coerceIn(0f, 1f),
+                    animationSpec = tween(650),
+                    label = "Điểm nhóm ${index + 1}",
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = SkinSpacing.Sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Md),
+                ) {
+                    Surface(
+                        modifier = Modifier.size(32.dp),
+                        shape = CircleShape,
+                        color = if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = if (index == 0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("${index + 1}", style = MaterialTheme.typography.labelMedium)
                         }
-                        Text(formatPercent(item.probability), style = MaterialTheme.typography.titleSmall)
                     }
-                    ConfidenceBar(item.probability,
-                        if (index == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.padding(start = 22.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth()) {
+                            Text(prediction.displayNameVi, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Spacer(Modifier.width(SkinSpacing.Sm))
+                            Text(formatPercent(prediction.probability), fontWeight = FontWeight.SemiBold)
+                        }
+                        if (prediction.malignant) {
+                            val strong = prediction.probability >= MALIGNANT_ALERT_MIN
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = if (strong) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            ) {
+                                Text(
+                                    "Nhóm ác tính / tiền ung thư",
+                                    modifier = Modifier.padding(horizontal = SkinSpacing.Sm, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (strong) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Box(Modifier.fillMaxWidth().height(6.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(3.dp))) {
+                            Box(Modifier.fillMaxWidth(animatedProbability).height(6.dp)
+                                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp)))
+                        }
+                    }
                 }
                 if (index != predictions.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
@@ -494,47 +809,113 @@ private fun TopPredictions(predictions: List<PredictionItem>) {
 }
 
 @Composable
-private fun ModelDetails(result: PredictResponse) {
-    SectionCard {
-        val m = result.model
-        DetailLine("Mô hình", "DINOv2-Base fine-tune${m.notebook.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""}")
-        DetailLine("Dữ liệu huấn luyện", m.dataset.ifBlank { m.name })
-        m.imageSize?.let { DetailLine("Kích thước ảnh vào", "$it × $it px") }
-        m.testAccuracy?.let { DetailLine("Độ chính xác trên tập test", formatPercent(it)) }
-        m.testTop3Accuracy?.let { DetailLine("Đúng trong top-3 (test)", formatPercent(it)) }
-        DetailLine("Ngưỡng tin cậy", formatPercent(result.confidenceThreshold))
-        result.inferenceMs?.let { DetailLine("Thời gian xử lý trên máy chủ", "$it ms") }
-        DetailLine("Mã ảnh", result.input.sha256.take(12) + "…")
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        MutedText(result.usageScope.closedSetNotice, small = true)
+private fun GradCamComparison(
+    original: ImageBitmap?,
+    heatmap: ImageBitmap?,
+    revealFraction: Float,
+    method: String,
+) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.large),
+            contentAlignment = Alignment.Center,
+        ) {
+            val comparisonWidth = maxWidth
+            when {
+                original != null && heatmap != null -> {
+                    Image(original, "Ảnh gốc đã gửi", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    Image(
+                        heatmap, method, Modifier.fillMaxSize().drawWithContent {
+                            clipRect(right = size.width * revealFraction) { this@drawWithContent.drawContent() }
+                        }, contentScale = ContentScale.FillBounds,
+                    )
+                    Box(
+                        Modifier.align(Alignment.CenterStart).offset(x = comparisonWidth * revealFraction - 1.dp).width(2.dp).fillMaxHeight()
+                            .background(Color.White),
+                    )
+                    Surface(
+                        modifier = Modifier.align(Alignment.CenterStart).offset(x = comparisonWidth * revealFraction - 18.dp).size(36.dp),
+                        shape = CircleShape,
+                        color = Color.White,
+                        shadowElevation = 3.dp,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Rounded.Compare,
+                                contentDescription = "Vị trí so sánh",
+                                modifier = Modifier.size(SkinIconSize.Small),
+                                tint = Ink,
+                            )
+                        }
+                    }
+                    ComparisonLabel(method, Alignment.TopStart)
+                    ComparisonLabel("Vùng đầu vào", Alignment.TopEnd)
+                }
+                original != null -> Image(original, "Ảnh gốc đã gửi", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                heatmap != null -> Image(heatmap, method, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+                else -> EmptyState(
+                    Icons.Rounded.ImageNotSupported,
+                    "Không hiển thị được ảnh",
+                    "Kết quả vẫn còn đầy đủ phần xếp hạng và thông tin mô hình.",
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun DetailLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Md)) {
-        MutedText(label, modifier = Modifier.weight(1f), small = true)
-        Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
+private fun BoxScope.ComparisonLabel(text: String, alignment: Alignment) {
+    Surface(
+        modifier = Modifier.align(alignment).padding(SkinSpacing.Md),
+        shape = RoundedCornerShape(50),
+        color = Color.Black.copy(alpha = 0.64f),
+    ) {
+        Text(
+            text,
+            modifier = Modifier.padding(horizontal = SkinSpacing.Md, vertical = 6.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White,
+        )
     }
-}
-
-private fun shareText(result: PredictResponse): String = buildString {
-    append("Kết quả tham khảo (").append(result.modeLabelVi.ifBlank { modeLabel(result.mode) }).append("):\n")
-    result.topPredictions.take(3).forEachIndexed { i, p ->
-        append("${i + 1}. ${p.displayNameVi}: ${formatPercent(p.probability)}\n")
-    }
-    if (result.lowConfidence) append("Mô hình chưa chắc chắn, nên đi khám bác sĩ da liễu.\n")
-    append("Đây không phải chẩn đoán y khoa.")
 }
 
 @Composable
-private fun rememberBase64Image(data: String?) = produceState<ImageBitmap?>(null, data) {
-    value = withContext(Dispatchers.Default) {
-        data?.let { runCatching { Base64.decode(it).decodeToImageBitmap() }.getOrNull() }
+private fun TechnicalResultDetails(result: PredictResponse) {
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(SkinSpacing.Lg), verticalArrangement = Arrangement.spacedBy(SkinSpacing.Sm)) {
+            Text("Mô hình · ${result.model.name}", fontWeight = FontWeight.SemiBold)
+            if (result.model.notebook.isNotBlank()) Text("Notebook · ${result.model.notebook}", style = MaterialTheme.typography.bodySmall)
+            result.inferenceMs?.let { Text("Thời gian xử lý · $it ms", style = MaterialTheme.typography.bodySmall) }
+            result.explanation?.let { Text("Phương pháp · ${it.method}", style = MaterialTheme.typography.bodySmall) }
+            Text("Mã ảnh · ${result.input.sha256.take(12)}…", style = MaterialTheme.typography.bodySmall)
+            Text("Checkpoint · ${result.model.checkpointSha256.take(12)}…", style = MaterialTheme.typography.bodySmall)
+            if (result.model.calibration != null && result.confidenceKind == "temperature_scaled") {
+                Text(
+                    "Temperature scaling · T = ${result.model.calibration.temperature}",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                result.rawModelConfidence?.let {
+                    Text("Điểm chưa hiệu chỉnh · ${formatPercent(it)}", style = MaterialTheme.typography.bodySmall)
+                }
+                Text(
+                    "Tham số chọn trên validation; điểm hiển thị không phải xác suất mắc bệnh.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            HorizontalDivider()
+            Text(result.usageScope.closedSetNotice, style = MaterialTheme.typography.bodySmall)
+            Text(result.warning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
     }
 }
-
-// ----------------------------------------------------------------------------- Lịch sử
 
 @Composable
 fun HistoryScreen(
@@ -542,25 +923,34 @@ fun HistoryScreen(
     onEnabledChange: (Boolean) -> Unit, onClear: () -> Unit,
     onEntryClick: (HistoryEntry) -> Unit,
     onDeleteEntry: (String) -> Unit,
+    bottomContentPadding: Dp = 0.dp,
 ) {
     var confirmClear by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<HistoryEntry?>(null) }
     var search by remember { mutableStateOf("") }
     val showSearch = entries.size >= 5
-    val visible = remember(entries, search, showSearch) {
-        val q = if (showSearch) search.trim() else ""
-        entries.filter { q.isEmpty() || it.groupName.contains(q, ignoreCase = true) }
+    val visibleEntries = remember(entries, search, showSearch) {
+        val query = if (showSearch) search.trim() else ""
+        entries.filter {
+            query.isEmpty() ||
+                it.groupName.contains(query, ignoreCase = true) ||
+                it.modelName.contains(query, ignoreCase = true)
+        }
     }
-    val todayKey = remember { formatLocalDateTime(currentTimeMillis()).substringBefore(' ') }
-    val grouped = remember(visible) { visible.groupBy { formatLocalDateTime(it.createdAtMillis).substringBefore(' ') } }
+    val todayKey = remember {
+        formatLocalDateTime(currentTimeMillis()).substringBefore(' ')
+    }
+    val groupedEntries = remember(visibleEntries) {
+        visibleEntries.groupBy { formatLocalDateTime(it.createdAtMillis).substringBefore(' ') }
+    }
 
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("Xóa toàn bộ lịch sử?") },
-            text = { Text("Các kết quả đã lưu trên thiết bị này sẽ bị xóa và không khôi phục được.") },
+            title = { Text("Xóa lịch sử?") },
+            text = { Text("Toàn bộ kết quả đã lưu trên thiết bị này sẽ bị xóa.") },
             confirmButton = { TextButton(onClick = { onClear(); confirmClear = false }) { Text("Xóa") } },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Hủy") } },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Giữ lại") } },
         )
     }
     pendingDelete?.let { entry ->
@@ -568,176 +958,298 @@ fun HistoryScreen(
             onDismissRequest = { pendingDelete = null },
             title = { Text("Xóa kết quả này?") },
             text = { Text("“${entry.groupName}” sẽ bị xóa khỏi thiết bị.") },
-            confirmButton = { TextButton(onClick = { onDeleteEntry(entry.id); pendingDelete = null }) { Text("Xóa") } },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Hủy") } },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteEntry(entry.id)
+                        pendingDelete = null
+                    },
+                ) { Text("Xóa") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Giữ lại") }
+            },
         )
     }
 
+    val systemBottomPadding = rootSystemBottomPadding(bottomContentPadding)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(SkinSpacing.Screen),
-        verticalArrangement = Arrangement.spacedBy(SkinSpacing.Md),
+        contentPadding = PaddingValues(
+            start = SkinSpacing.Screen,
+            top = SkinSpacing.Screen,
+            end = SkinSpacing.Screen,
+            bottom = SkinSpacing.Xl + bottomContentPadding + systemBottomPadding,
+        ),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        item { SectionHeading("Lịch sử phân tích") }
         item {
-            SectionCard(Modifier.clip(MaterialTheme.shapes.medium).clickable { onEnabledChange(!enabled) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Tự động lưu kết quả", style = MaterialTheme.typography.titleSmall)
-                        MutedText("Chỉ lưu tên nhóm, độ tin cậy và thời gian trên máy này. Không lưu ảnh.", small = true)
-                    }
-                    Spacer(Modifier.width(SkinSpacing.Md))
-                    Switch(checked = enabled, onCheckedChange = onEnabledChange)
+            Text(
+                "Các bản tóm tắt chỉ được lưu trên thiết bị. Ảnh gốc không nằm trong lịch sử.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        item {
+            Card(
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Lưu kết quả mới", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            if (enabled) "Đang bật trên thiết bị này" else "Kết quả mới sẽ không được lưu",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                 }
+                Switch(checked = enabled, onCheckedChange = onEnabledChange)
+            }
             }
         }
         if (entries.isEmpty()) {
             item {
-                Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Chưa có kết quả", style = MaterialTheme.typography.titleSmall)
-                    MutedText("Kết quả bạn lưu sẽ hiện ở đây.", small = true)
-                }
+                EmptyState(
+                    Icons.Rounded.History,
+                    "Chưa có kết quả",
+                    "Sau lần phân tích đầu tiên, bản tóm tắt sẽ xuất hiện tại đây.",
+                )
             }
         } else {
-            if (showSearch) item {
-                OutlinedTextField(value = search, onValueChange = { search = it }, singleLine = true,
-                    placeholder = { Text("Tìm theo tên nhóm bệnh") },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                    modifier = Modifier.fillMaxWidth())
-            }
-            grouped.forEach { (dateKey, dayEntries) ->
-                item(key = "h-$dateKey") {
-                    Text(if (dateKey == todayKey) "Hôm nay" else dateKey, style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = SkinSpacing.Sm))
+            if (showSearch) {
+                item {
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        label = { Text("Tìm theo nhóm hoặc mô hình") },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
-                items(dayEntries, key = { it.id }) { entry ->
-                    Surface(
+            }
+            if (visibleEntries.isEmpty()) {
+                item {
+                    EmptyState(
+                        Icons.Rounded.Search,
+                        "Không tìm thấy",
+                        "Thử từ khóa khác hoặc xóa nội dung tìm kiếm.",
+                    )
+                }
+            }
+            groupedEntries.forEach { (dateKey, dateEntries) ->
+                item(key = "header-$dateKey") {
+                    Text(
+                        if (dateKey == todayKey) "Hôm nay" else dateKey,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                items(dateEntries, key = { it.id }) { entry ->
+                    HistoryEntryCard(
+                        entry = entry,
                         onClick = { onEntryClick(entry) },
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) {
-                        Row(Modifier.fillMaxWidth().padding(start = SkinSpacing.Lg, top = 12.dp, bottom = 12.dp, end = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(entry.groupName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
-                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                MutedText(
-                                    "${modeLabel(entry.mode)} · ${formatLocalDateTime(entry.createdAtMillis).substringAfter(' ')} · " +
-                                        formatPercent(entry.confidence) + if (entry.lowConfidence) " · chưa chắc chắn" else "",
-                                    small = true,
-                                )
-                            }
-                            IconButton(onClick = { pendingDelete = entry }) {
-                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Xóa ${entry.groupName}",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
+                        onDelete = { pendingDelete = entry },
+                    )
                 }
             }
             item {
-                TextButton(onClick = { confirmClear = true }, modifier = Modifier.fillMaxWidth()) { Text("Xóa toàn bộ lịch sử") }
+                TextButton(onClick = { confirmClear = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(
+                        Icons.Rounded.DeleteOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(SkinIconSize.Small),
+                    )
+                    Spacer(Modifier.width(SkinSpacing.Sm))
+                    Text("Xóa tất cả kết quả")
+                }
             }
         }
     }
 }
 
-// ----------------------------------------------------------------------------- Giới thiệu, danh mục
-
 @Composable
-fun AboutScreen(appVersion: String, onCatalog: () -> Unit, onTerms: () -> Unit, onPrivacy: () -> Unit) {
-    ScreenColumn {
-        SectionCard {
-            Text("Ứng dụng làm gì?", style = MaterialTheme.typography.titleSmall)
-            Text(
-                "Ứng dụng gửi ảnh vùng da tới máy chủ, nơi mô hình học sâu DINOv2 đã được huấn luyện trên ảnh bệnh da. " +
-                    "Kết quả là 3 nhóm bệnh có khả năng nhất cùng độ tin cậy, và bản đồ Grad-CAM cho biết mô hình dựa vào vùng nào của ảnh.",
-                style = MaterialTheme.typography.bodyMedium,
+private fun HistoryEntryCard(
+    entry: HistoryEntry,
+    onClick: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 18.dp, top = 14.dp, end = 8.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Sm),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(entry.groupName, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    formatLocalDateTime(entry.createdAtMillis).substringAfter(' ', missingDelimiterValue = ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "${modeTitle(entry.mode)} · ${formatPercent(entry.confidence)}" +
+                        (if (entry.lowConfidence) " · chưa chắc chắn" else ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    entry.modelName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Rounded.DeleteOutline,
+                    contentDescription = "Xóa ${entry.groupName}",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                Icons.Rounded.ChevronRight,
+                contentDescription = "Xem chi tiết",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        SectionCard {
-            Text("Hai loại ảnh, hai mô hình", style = MaterialTheme.typography.titleSmall)
-            DetailLine("Ảnh chụp thường", "DermNet · 23 nhóm")
-            DetailLine("Ảnh kính soi da", "HAM10000 · 7 loại")
-            MutedText("Nếu độ tin cậy cao nhất dưới 50%, ứng dụng không đưa ra gợi ý mà khuyên bạn đi khám.", small = true)
+    }
+}
+
+@Composable
+fun AboutScreen(
+    appVersion: String,
+    onTerms: () -> Unit,
+    onPrivacy: () -> Unit,
+    bottomContentPadding: Dp = 0.dp,
+) {
+    ScreenColumn(bottomContentPadding) {
+        Text("Công cụ để hiểu mô hình,\nkhông để tự chẩn đoán.",
+            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("DERMA  /  RESEARCH", style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Card(
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Phạm vi nghiên cứu", fontWeight = FontWeight.Bold)
+                Text("Ứng dụng minh họa một mô hình phân loại ảnh. Tên nhóm có thể gộp nhiều bệnh khác nhau. Mô hình chưa nhận biết được da bình thường hay mọi bệnh da.")
+                HorizontalDivider()
+                Text("Bản đồ giải thích giúp quan sát phản ứng của mô hình trên ảnh.")
+            }
         }
-        Notice(NoticeKind.Info, "Không phải chẩn đoán",
-            "Đây là sản phẩm của khóa luận tốt nghiệp. Mô hình có thể sai và không nhận biết được da bình thường. Hãy hỏi ý kiến bác sĩ da liễu.")
-        ListGroup(listOf(
-            { ListRow("Danh mục bệnh", leading = Icons.Outlined.ListAlt, onClick = onCatalog) },
-            { ListRow("Điều khoản sử dụng", leading = Icons.Outlined.Description, onClick = onTerms) },
-            { ListRow("Quyền riêng tư", leading = Icons.Outlined.PrivacyTip, onClick = onPrivacy) },
-        ))
-        MutedText("Phiên bản $appVersion · Khóa luận tốt nghiệp UIT", small = true,
-            modifier = Modifier.fillMaxWidth().padding(top = SkinSpacing.Sm))
+        SectionHeading("Ảnh và quyền riêng tư")
+        Card(shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Ảnh chỉ được gửi đến API khi bạn bấm Phân tích. API mặc định của dự án xử lý ảnh trong bộ nhớ, không ghi ảnh vào thư mục kết quả; máy chủ khác có thể có chính sách riêng.")
+                Text("Lịch sử trong app chỉ chứa thông tin tóm tắt, có thể tắt hoặc xóa. Khi dùng địa chỉ HTTP trên mạng nội bộ, dữ liệu không được mã hóa trên đường truyền.", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        SkinLinkCard("Điều khoản sử dụng", Icons.Rounded.Description, onTerms)
+        SkinLinkCard("Chính sách riêng tư", Icons.Rounded.PrivacyTip, onPrivacy)
+        Text("Phiên bản $appVersion · Dự án khóa luận tốt nghiệp", modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 fun CatalogScreen(
-    mode: AnalysisMode,
-    onModeChange: (AnalysisMode) -> Unit,
-    classes: List<ClassInfo>,
-    busy: Boolean,
-    error: String?,
-    onRetry: () -> Unit,
+    classes: List<ClassInfo>, busy: Boolean, error: String?, onRetry: () -> Unit,
+    mode: AnalysisMode, onModeChange: (AnalysisMode) -> Unit,
 ) {
-    val status = LocalStatusColors.current
     ScreenColumn {
-        ModeSelector(mode, onModeChange)
-        MutedText(
-            if (mode == AnalysisMode.Clinical) "23 nhóm ảnh của bộ DermNet. Mỗi nhóm có thể gồm nhiều bệnh có hình ảnh gần nhau."
-            else "7 loại tổn thương của bộ HAM10000, chụp qua kính soi da.",
-            small = true,
+        SectionHeading("Mô hình nhận biết những gì?")
+        ModePicker(mode = mode, enabled = !busy, onModeChange = onModeChange)
+        Text(
+            if (mode == AnalysisMode.Clinical) "23 nhóm của bộ ảnh DermNet, dùng cho ảnh chụp thường. Mỗi nhóm có thể gồm nhiều tình trạng khác nhau." else "7 lớp tổn thương của bộ ảnh HAM10000, dùng cho ảnh chụp qua kính soi da.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        error?.let {
-            Notice(NoticeKind.Danger, null, it)
-            OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Text("Thử lại") }
+        if (busy) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text("Đang lấy danh sách từ máy chủ…")
         }
-        if (classes.isNotEmpty()) {
-            ListGroup(classes.mapIndexed { index, item ->
-                {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = SkinSpacing.Lg, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Md)) {
-                        Text("${index + 1}".padStart(2, '0'), style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(item.displayNameVi, style = MaterialTheme.typography.bodyMedium)
-                            if (item.malignant) SmallTag("Ác tính / tiền ung thư", status.dangerAccent)
-                        }
+        error?.let {
+            ErrorNotice(it)
+            OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Text("Thử tải lại") }
+        }
+        classes.forEachIndexed { index, item ->
+            Card(shape = MaterialTheme.shapes.medium, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(12.dp)) {
+                        Text("${index + 1}", Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(item.displayNameVi, fontWeight = FontWeight.SemiBold)
+                        if (item.malignant) Text("Nhóm ác tính / tiền ung thư", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                        Text(item.targetName.replace('_', ' '), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-            })
-        } else if (!busy && error == null) {
-            OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Text("Tải danh mục") }
+            }
         }
+        if (!busy && error == null && classes.isEmpty()) {
+            OutlinedButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Text("Tải danh sách nhóm") }
+        }
+        NoticeCard("Ảnh da bình thường và các bệnh ngoài danh mục vẫn sẽ bị mô hình xếp vào một nhóm. Không dùng kết quả để tự chẩn đoán.")
     }
 }
 
-// ----------------------------------------------------------------------------- Dùng chung
-
 @Composable
-fun ScreenColumn(content: @Composable ColumnScope.() -> Unit) {
+fun ScreenColumn(
+    bottomContentPadding: Dp = 0.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val systemBottomPadding = rootSystemBottomPadding(bottomContentPadding)
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = SkinSpacing.Screen, vertical = SkinSpacing.Lg),
-        verticalArrangement = Arrangement.spacedBy(SkinSpacing.Md),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(
+                start = SkinSpacing.Screen,
+                top = SkinSpacing.Screen,
+                end = SkinSpacing.Screen,
+                bottom = SkinSpacing.Screen + bottomContentPadding + systemBottomPadding,
+            ),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         content = content,
     )
 }
 
 @Composable
-fun DisclaimerFooter() {
-    MutedText(
-        "Kết quả chỉ mang tính tham khảo, không thay thế chẩn đoán của bác sĩ.",
-        small = true,
-        modifier = Modifier.fillMaxWidth().padding(top = SkinSpacing.Sm),
-    )
+private fun rootSystemBottomPadding(bottomContentPadding: Dp): Dp =
+    if (bottomContentPadding > 0.dp) {
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    } else {
+        0.dp
+    }
+
+@Composable
+private fun SectionHeading(text: String) {
+    Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 }
 
-fun modeLabel(mode: String): String = AnalysisMode.fromApi(mode).label
+@Composable
+private fun StepLine(number: String, title: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(number, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Text(title, fontWeight = FontWeight.Medium)
+    }
+}
 
 @Composable
 fun ImagePreview(image: SelectedImage?, heightDp: Int) {
@@ -747,26 +1259,111 @@ fun ImagePreview(image: SelectedImage?, heightDp: Int) {
         }
         value = true to bitmap
     }
-    val ready = decoded.second
-    Box(
-        Modifier.fillMaxWidth().height(heightDp.dp).background(Color(0xFF1B2328)),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (ready != null) {
-            Image(ready, "Ảnh đã chọn", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-        } else {
+    val readyBitmap = decoded.second
+    if (readyBitmap == null) {
+        Box(
+            Modifier.fillMaxWidth().height(heightDp.dp).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
                 when {
                     image == null -> "Chưa có ảnh"
-                    !decoded.first -> "Đang mở ảnh…"
+                    !decoded.first -> "Đang hiển thị ảnh…"
                     else -> "Không hiển thị được ảnh này"
                 },
-                color = Color.White.copy(alpha = 0.7f),
-                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    } else {
+        Card(shape = MaterialTheme.shapes.medium) {
+            Image(readyBitmap, "Ảnh đã chọn để gửi tới máy chủ", Modifier.fillMaxWidth().height(heightDp.dp), contentScale = ContentScale.Fit)
         }
     }
 }
 
-@Suppress("unused")
-private val DotShape = CircleShape
+@Composable
+private fun NoticeCard(message: String) {
+    Card(shape = MaterialTheme.shapes.medium, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+        Text(message, Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun ErrorNotice(message: String) {
+    Card(shape = MaterialTheme.shapes.medium, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+        Text(message, Modifier.fillMaxWidth().padding(16.dp), color = MaterialTheme.colorScheme.onErrorContainer)
+    }
+}
+
+internal fun formatPercent(probability: Double): String = when {
+    probability >= 0.9995 -> ">99,9%"
+    probability > 0.0 && probability < 0.001 -> "<0,1%"
+    else -> "${(kotlin.math.round(probability * 1000) / 10.0)}%".replace('.', ',')
+}
+
+private const val MALIGNANT_ALERT_MIN = 0.15
+
+private fun thresholdText(t: Double): String = "${kotlin.math.round(t * 100).toInt()}%"
+
+internal fun modeTitle(mode: String): String = AnalysisMode.fromApi(mode).label
+
+@Composable
+private fun ModePicker(mode: AnalysisMode, enabled: Boolean, onModeChange: (AnalysisMode) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Sm)) {
+        AnalysisMode.entries.forEach { option ->
+            val selected = option == mode
+            Card(
+                onClick = { onModeChange(option) },
+                enabled = enabled,
+                modifier = Modifier.weight(1f),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(
+                    containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                border = BorderStroke(
+                    if (selected) 2.dp else 1.dp,
+                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                ),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(SkinSpacing.Md), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SkinIconBadge(
+                        if (option == AnalysisMode.Clinical) Icons.Rounded.PhotoCamera else Icons.Rounded.Search,
+                        contentDescription = null, size = 34.dp, iconSize = 18.dp,
+                    )
+                    Text(option.label, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (option == AnalysisMode.Clinical) "DermNet · 23 nhóm" else "HAM10000 · 7 lớp",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecommendationCard(recommendation: vn.edu.uit.skindisease.model.Recommendation) {
+    val urgent = recommendation.level != "reference"
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = if (urgent) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = if (urgent) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(SkinSpacing.Lg),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Md),
+        ) {
+            Icon(if (urgent) Icons.Rounded.WarningAmber else Icons.Rounded.Lightbulb, contentDescription = null)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(recommendation.title, fontWeight = FontWeight.Bold)
+                Text(recommendation.message, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
