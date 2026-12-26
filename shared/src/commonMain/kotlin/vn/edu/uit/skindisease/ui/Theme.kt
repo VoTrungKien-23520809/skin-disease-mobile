@@ -14,10 +14,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val DeepTeal = Color(0xFF0D625D)
-val Ink = Color(0xFF18313A)
-val SoftMint = Color(0xFFE5F3EF)
-val WarmPaper = Color(0xFFF7F9F7)
+val DeepTeal = Color(0xFF007760)
+val Ink = Color(0xFF101B20)
+val SoftMint = Color(0xFFD9F5EB)
+val WarmPaper = Color(0xFFFFFFFF)
 val WarningAmber = Color(0xFF8B5A12)
 
 /** Shared layout rhythm. Screens should use these values instead of ad-hoc spacing. */
@@ -103,15 +103,15 @@ private val LightColors = lightColorScheme(
     surfaceContainer = Color.White,
     surfaceContainerHigh = Color(0xFFF0F5F2),
     surfaceContainerHighest = Color(0xFFE8F0EC),
-    surfaceVariant = Color(0xFFE9EFED),
-    onSurfaceVariant = Color(0xFF52636A),
+    surfaceVariant = Color(0xFFE8EDEE),
+    onSurfaceVariant = Color(0xFF546168),
     outline = Color(0xFF6F8582),
-    outlineVariant = Color(0xFFD1DEDA),
+    outlineVariant = Color(0xFFDAE1E3),
     error = Color(0xFFB3261E),
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF8DD3C8),
+    primary = Color(0xFF65E4C4),
     onPrimary = Color(0xFF073C39),
     primaryContainer = Color(0xFF174D49),
     onPrimaryContainer = Color(0xFFD4F5EE),
@@ -122,26 +122,26 @@ private val DarkColors = darkColorScheme(
     onTertiary = Color(0xFF472F00),
     tertiaryContainer = Color(0xFF624500),
     onTertiaryContainer = Color(0xFFFFDFA1),
-    background = Color(0xFF101B1E),
+    background = Color(0xFF0B141E),
     onBackground = Color(0xFFE2EEEC),
-    surface = Color(0xFF1A292D),
+    surface = Color(0xFF14212E),
     onSurface = Color(0xFFE2EEEC),
-    surfaceContainerLowest = Color(0xFF132126),
-    surfaceContainerLow = Color(0xFF1A292D),
-    surfaceContainer = Color(0xFF1A292D),
-    surfaceContainerHigh = Color(0xFF26373B),
-    surfaceContainerHighest = Color(0xFF304246),
-    surfaceVariant = Color(0xFF304246),
-    onSurfaceVariant = Color(0xFFB8C9C7),
+    surfaceContainerLowest = Color(0xFF101C28),
+    surfaceContainerLow = Color(0xFF14212E),
+    surfaceContainer = Color(0xFF14212E),
+    surfaceContainerHigh = Color(0xFF1E2C39),
+    surfaceContainerHighest = Color(0xFF263642),
+    surfaceVariant = Color(0xFF263642),
+    onSurfaceVariant = Color(0xFFBCCAD5),
     outline = Color(0xFF91ADA8),
     outlineVariant = Color(0xFF415D5A),
     error = Color(0xFFFFB4AB),
 )
 
 @Composable
-fun SkinTheme(content: @Composable () -> Unit) {
+fun SkinTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
+        colorScheme = if (dark) DarkColors else LightColors,
         shapes = SkinShapes,
         typography = SkinTypography,
         content = content,

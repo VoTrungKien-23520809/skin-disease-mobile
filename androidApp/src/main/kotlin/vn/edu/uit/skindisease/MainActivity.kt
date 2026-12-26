@@ -1,7 +1,9 @@
 package vn.edu.uit.skindisease
 
-import android.os.Bundle
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,13 +12,18 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
 import dagger.hilt.android.AndroidEntryPoint
 import vn.edu.uit.skindisease.presentation.AndroidSkinAppViewModel
 import vn.edu.uit.skindisease.presentation.AppScreen
-import java.io.File
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -31,29 +38,41 @@ class MainActivity : ComponentActivity() {
             BackHandler(enabled = state.screen != AppScreen.Home) {
                 viewModel.goBack()
             }
-            val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-                uri?.let { viewModel.loadImage(it) }
+            fun showImageReview() {
+                if (viewModel.uiState.value.screen == AppScreen.Home) viewModel.navigate(AppScreen.Analyze)
             }
-            val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
-                val file = viewModel.pendingCameraFile
-                if (saved && file != null) {
-                    val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
-                    viewModel.loadImage(uri, file)
-                } else viewModel.cameraCancelled()
+            val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+                uri?.let {
+                    showImageReview()
+                    viewModel.loadImage(it)
+                }
+            }
+            var cameraOpen by rememberSaveable { mutableStateOf(false) }
+            val dark = cameraOpen || state.screen == AppScreen.Crop ||
+                (state.screen == AppScreen.Analyze && state.selectedImage != null) || isSystemInDarkTheme()
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            val requestCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                cameraOpen = granted
+                if (!granted) {
+                    showImageReview()
+                    viewModel.setImageError("Chưa cấp quyền camera. Bạn vẫn có thể chọn ảnh từ thư viện.")
+                }
+            }
+            val pickPhoto = {
+                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
             App(
                 viewModel = viewModel,
-                onPickImage = {
-                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                },
+                onPickImage = pickPhoto,
                 onTakePhoto = {
-                    try {
-                        val directory = File(cacheDir, "captured").apply { mkdirs() }
-                        val file = File.createTempFile("skin_", ".jpg", directory)
-                        viewModel.setPendingCameraFile(file)
-                        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
-                        camera.launch(uri)
-                    } catch (_: Exception) { viewModel.cameraError() }
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        cameraOpen = true
+                    } else requestCamera.launch(Manifest.permission.CAMERA)
                 },
                 onRotateImage = viewModel::rotateImage,
                 onCropImage = viewModel::cropImage,
@@ -67,6 +86,25 @@ class MainActivity : ComponentActivity() {
                 developerSettingsContent = { DeveloperSettingsContent(viewModel) },
                 debugToolsEnabled = BuildConfig.DEBUG && developerToolsAvailable,
                 appVersion = BuildConfig.VERSION_NAME,
+            )
+            if (cameraOpen) DermaCamera(
+                owner = this@MainActivity,
+                onExit = {
+                    cameraOpen = false
+                    if (state.selectedImage == null) viewModel.goBack()
+                },
+                onGallery = { cameraOpen = false; pickPhoto() },
+                onCaptured = { file ->
+                    cameraOpen = false
+                    showImageReview()
+                    val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+                    viewModel.loadImage(uri, file)
+                },
+                onError = {
+                    cameraOpen = false
+                    showImageReview()
+                    viewModel.cameraError()
+                },
             )
         }
     }

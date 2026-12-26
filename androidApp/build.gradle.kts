@@ -15,6 +15,10 @@ kotlin {
 }
 dependencies {
     implementation(project(":shared"))
+    implementation(libs.compose.material.icons.extended)
+    implementation(libs.camera.view)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)

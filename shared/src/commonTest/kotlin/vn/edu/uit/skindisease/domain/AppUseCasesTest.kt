@@ -19,8 +19,10 @@ import vn.edu.uit.skindisease.model.InputInfo
 import vn.edu.uit.skindisease.model.ModelInfo
 import vn.edu.uit.skindisease.model.PredictResponse
 import vn.edu.uit.skindisease.model.PredictionItem
+import vn.edu.uit.skindisease.model.Recommendation
 import vn.edu.uit.skindisease.model.SelectedImage
 import vn.edu.uit.skindisease.model.UsageScope
+import vn.edu.uit.skindisease.ui.shareText
 
 class AppUseCasesTest {
     @Test
@@ -75,6 +77,25 @@ class AppUseCasesTest {
         val oldJson = """{"id":"old","createdAtMillis":1,"groupName":"Mụn","modelName":"convnext_tiny","confidence":0.8,"imageHashPrefix":"abc"}"""
         val oldEntry = Json.decodeFromString<HistoryEntry>(oldJson)
         assertEquals("raw_softmax", oldEntry.confidenceKind)
+        assertTrue(oldEntry.alertRows.isEmpty())
+        assertNull(oldEntry.alertTitle)
+    }
+
+    @Test
+    fun warningSurvivesSavingAndSharingWhenMelIsSecond() {
+        val nv = PredictionItem(5, "nv", "Nốt ruồi", 0.8)
+        val mel = PredictionItem(4, "mel", "Melanoma", 0.11, malignant = true)
+        val bcc = PredictionItem(1, "bcc", "BCC", 0.09, malignant = true)
+        val title = "Nên đi khám sớm"
+        val response = result("mixed").copy(
+            mode = "dermoscopy", predictedGroup = nv, malignantInTop3 = true,
+            topPredictions = listOf(nv, mel, bcc), recommendation = Recommendation("early", title, ""),
+        )
+        val entry = SaveHistoryUseCase()(AppData(historyEnabled = true), response).history.single()
+        assertEquals(listOf(1), entry.alertRows)
+        assertEquals(title, entry.alertTitle)
+        assertTrue(title in response.shareText())
+        assertTrue(title !in result("plain").shareText())
     }
 
     private fun result(id: String): PredictResponse {

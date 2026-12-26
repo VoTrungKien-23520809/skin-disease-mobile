@@ -6,6 +6,8 @@ import vn.edu.uit.skindisease.model.AppData
 import vn.edu.uit.skindisease.model.HistoryEntry
 import vn.edu.uit.skindisease.model.PredictResponse
 import vn.edu.uit.skindisease.model.SelectedImage
+import vn.edu.uit.skindisease.model.alertTitle
+import vn.edu.uit.skindisease.model.shouldHighlightAlert
 import vn.edu.uit.skindisease.storage.currentTimeMillis
 
 class AnalyzeImageUseCase(private val repository: AnalysisRepository) {
@@ -28,6 +30,7 @@ class LoadClassesUseCase(private val repository: AnalysisRepository) {
 class SaveHistoryUseCase {
     operator fun invoke(data: AppData, result: PredictResponse): AppData {
         if (!data.historyEnabled) return data
+        val topThree = result.topPredictions.take(3)
         val entry = HistoryEntry(
             id = result.requestId,
             createdAtMillis = currentTimeMillis(),
@@ -38,8 +41,12 @@ class SaveHistoryUseCase {
             confidenceKind = result.confidenceKind,
             mode = result.mode,
             lowConfidence = result.lowConfidence,
-            topThree = result.topPredictions.take(3).map {
+            topThree = topThree.map {
                 "${it.displayNameVi}|${it.probability}"
+            },
+            alertTitle = result.alertTitle,
+            alertRows = topThree.indices.filter {
+                topThree[it].shouldHighlightAlert(result.mode, result.malignantInTop3)
             },
         )
         return data.copy(history = (listOf(entry) + data.history).distinctBy { it.id }.take(50))

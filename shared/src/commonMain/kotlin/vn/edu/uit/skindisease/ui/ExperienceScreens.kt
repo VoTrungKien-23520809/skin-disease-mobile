@@ -2,10 +2,7 @@ package vn.edu.uit.skindisease.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Crop
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.ImageNotSupported
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
@@ -35,9 +31,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,11 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -74,7 +66,7 @@ fun AnimatedPrimaryButton(
     val scale by animateFloatAsState(if (pressed) 0.96f else 1f, tween(120), label = "Nhấn")
     Button(onClick = onClick, modifier = modifier.scale(scale), enabled = enabled,
         colors = colors ?: androidx.compose.material3.ButtonDefaults.buttonColors(),
-        interactionSource = source) { content() }
+        interactionSource = source, shape = RoundedCornerShape(14.dp)) { content() }
 }
 
 @Composable
@@ -166,22 +158,13 @@ fun AnalysisErrorCard(kind: AnalysisErrorKind, message: String, onRetry: () -> U
 }
 
 @Composable
-fun DashedUploadFrame(modifier: Modifier = Modifier) {
-    val color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-    Canvas(modifier) {
-        drawRoundRect(color, cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx()),
-            style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12.dp.toPx(), 8.dp.toPx()))))
-    }
-}
-
-@Composable
 fun ImageOnboardingScreen(onContinue: () -> Unit) {
     ScreenColumn {
-        Text("Một ảnh rõ ràng. Một kết quả dễ hiểu.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("Chuẩn bị ảnh", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("Trước khi bắt đầu", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         listOf(
-            Icons.Rounded.PhotoLibrary to ("Chọn ảnh có sẵn" to "Bộ chọn ảnh của hệ điều hành chỉ cho app đọc ảnh bạn chọn; không cần cấp quyền toàn bộ thư viện."),
-            Icons.Rounded.PhotoCamera to ("Hoặc chụp ảnh mới" to "Camera sẽ mở trong ứng dụng chụp ảnh của thiết bị. Chụp gần, đủ sáng và rõ vùng da."),
+            Icons.Rounded.PhotoLibrary to ("Chọn ảnh có sẵn" to "Bộ chọn ảnh của hệ điều hành chỉ cho app đọc ảnh bạn chọn. Không cần cấp quyền toàn bộ thư viện."),
+            Icons.Rounded.PhotoCamera to ("Hoặc chụp ảnh mới" to "Chọn ảnh thường để mở camera. Giữ máy ổn định và dùng ánh sáng đều."),
             Icons.Rounded.Shield to ("Chủ động gửi ảnh" to "Ảnh chỉ được gửi tới máy chủ sau khi bạn đồng ý và nhấn Phân tích."),
         ).forEach { (icon, content) ->
             Card(
@@ -199,7 +182,7 @@ fun ImageOnboardingScreen(onContinue: () -> Unit) {
                 }
             }
         }
-        AnimatedPrimaryButton(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text("Tiếp tục chọn ảnh") }
+        AnimatedPrimaryButton(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text("Tiếp tục") }
     }
 }
 
@@ -208,7 +191,7 @@ fun CropScreen(image: SelectedImage?, isBusy: Boolean, onCrop: () -> Unit, onCan
     ScreenColumn {
         Text("Cắt vùng trung tâm", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("Ảnh sẽ được cắt thành hình vuông ở giữa. Xem lại vùng da trước khi tiếp tục.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        ImagePreview(image, 320)
+        ImagePreview(image)
         AnimatedPrimaryButton(onClick = onCrop, enabled = image != null && !isBusy, modifier = Modifier.fillMaxWidth().height(54.dp)) {
             if (!isBusy) {
                 Icon(Icons.Rounded.Crop, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
@@ -225,6 +208,9 @@ fun HistoryDetailScreen(entry: HistoryEntry) {
     ScreenColumn {
         Text("Kết quả đã lưu", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         Text(entry.groupName, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        entry.alertTitle?.let {
+            Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+        }
         Card(
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -242,7 +228,13 @@ fun HistoryDetailScreen(entry: HistoryEntry) {
                     entry.topThree.forEachIndexed { i, item ->
                         val name = item.substringBefore('|')
                         val p = item.substringAfter('|', "").toDoubleOrNull()
-                        Text("${i + 1}. $name" + (p?.let { " · ${formatPercent(it)}" } ?: ""), style = MaterialTheme.typography.bodyMedium)
+                        val alert = i in entry.alertRows
+                        Text(
+                            "${i + 1}. $name" + (p?.let { " · ${formatPercent(it)}" } ?: "") +
+                                (if (alert) " · Đạt ngưỡng cảnh báo" else ""),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (alert) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                        )
                     }
                 }
                 HorizontalDivider()

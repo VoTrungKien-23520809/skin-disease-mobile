@@ -14,6 +14,9 @@ data class HistoryEntry(
     val mode: String = "clinical",
     val lowConfidence: Boolean = false,
     val topThree: List<String> = emptyList(),
+    // Snapshot of the original response. Never reclassify old results using newer thresholds.
+    val alertRows: List<Int> = emptyList(),
+    val alertTitle: String? = null,
 )
 
 @Serializable
