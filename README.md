@@ -1,59 +1,94 @@
 # Derma · Skin Disease Mobile
 
-Derma hỗ trợ nghiên cứu phân loại ảnh da trong khóa luận tốt nghiệp. Ảnh chụp thường dùng 23 nhóm DermNet. Ảnh kính soi da dùng 7 lớp HAM10000. Ứng dụng dùng Kotlin Multiplatform, Compose Multiplatform và Ktor. Máy chủ FastAPI chạy mô hình và trả về kết quả cùng bản đồ Grad-CAM.
+Derma is a mobile application developed to support skin disease image classification research as part of a graduation thesis. Clinical skin photographs are classified into 23 DermNet categories, while dermoscopic images are classified into 7 HAM10000 classes.
 
-## Chức năng hiện có
+The application is built using Kotlin Multiplatform, Compose Multiplatform, and Ktor. A FastAPI backend runs the machine learning models and returns prediction results along with Grad-CAM visualizations.
 
-- Android: chọn ảnh bằng Photo Picker hoặc chụp bằng camera; chuẩn hóa JPEG (xoay theo EXIF,
-  giới hạn kích thước, không giữ metadata), xoay 90° và cắt giữa, rồi xem trước khi gửi.
-- iOS: giao diện dùng chung, PhotosPicker, camera, chuẩn hóa và chỉnh ảnh tối thiểu đã có mã nguồn.
-  Phần iOS **chưa được build/kiểm thử trên macOS/Xcode**.
-- Kết quả: nhóm dự đoán, 3 nhóm được xếp hạng cao nhất, điểm mô hình động,
-  ảnh và lớp Grad-CAM có thanh điều chỉnh độ hiển thị, lưu/chia sẻ/phân tích lại.
-  Điểm mô hình không phải xác suất mắc bệnh.
-- Lịch sử là tùy chọn và chỉ lưu thông tin tóm tắt trên thiết bị, không lưu ảnh. Có thể xóa trong app.
-- Có thể tìm trong lịch sử và xem danh mục nhãn theo chế độ lấy trực tiếp từ API.
-- Màn Thông tin chỉ hiển thị phạm vi nghiên cứu, điều khoản và quyền riêng tư.
-  Trong bản **Android debug**, nhấn giữ tiêu đề `Derma` để mở cài đặt máy chủ;
-  bản Android release không biên dịch giao diện cài đặt này. Bản iOS hiện chưa có màn cài đặt máy chủ.
-- Màn giới thiệu ảnh xuất hiện ở lần đầu dùng. Android Photo Picker và iOS PhotosPicker
-  chỉ chia sẻ ảnh được chọn nên không xin quyền đọc toàn bộ thư viện.
-- Model chạy trên FastAPI backend, không nhúng trực tiếp vào điện thoại.
+## Current Features
 
-## Cấu trúc và hiệu năng
+- **Android:** Select images using the Photo Picker or capture them with the camera. Images are normalized to JPEG format (EXIF orientation correction, size limitation, and metadata removal), with support for 90-degree rotation and center cropping before previewing and uploading.
+- **iOS:** Shared UI, PhotosPicker, camera, image normalization, and basic image editing have been implemented in the source code.
 
-- `shared/.../domain`: repository contract và các use case kiểm tra ảnh, gọi phân tích, kiểm tra máy chủ, tải danh mục, lưu lịch sử và chuẩn hóa URL.
-- `shared/.../data`: Ktor API và lưu tùy chọn; `shared/.../presentation`: ViewModel chung Android/iOS giữ `StateFlow` trạng thái màn hình. Composable chỉ hiển thị state và gửi sự kiện.
-- `androidApp/.../di`: Hilt cấp dependency cho Android. iOS tạo cùng các dependency tại `MainViewController`, vì Hilt chỉ dùng cho Android.
-- Đọc/chỉnh ảnh Android chạy trên `Dispatchers.IO`/`Default`; giải mã ảnh xem trước và Grad-CAM cũng ở `Default`. Network Ktor chạy bằng suspend function trong `viewModelScope`, có thể hủy khi rời màn hình hoặc thay ảnh.
-- Khi chuyển tab, tiêu đề và nội dung đổi cùng lúc. Dấu chọn di chuyển trên thanh điều hướng, còn Trang chủ giữ vị trí cuộn.
-- Biểu tượng Derma của Android có bản vector tại `assets/derma.svg`.
+  **iOS has not yet been built or tested on macOS/Xcode.**
+- **Prediction Results:** Displays the predicted category, the top 3 ranked categories, dynamic model confidence scores, and the original image alongside the Grad-CAM overlay. The overlay opacity can be adjusted using a slider. Users can also save, share, or re-analyze images.
 
-Project dùng Kotlin 2.3.21 + Hilt 2.58 với AGP 8.12.1, tương thích Android Studio hiện có. Không nâng Hilt lên 2.59+ khi chưa nâng AGP/Android Studio; bản đó yêu cầu AGP 9.
+  Model confidence scores do not represent the probability of having a disease.
+- **History:** Optional history functionality stores only summarized information locally on the device, without saving images. History entries can be deleted within the app.
+- **Search and Categories:** Users can search their analysis history and browse the label categories retrieved directly from the API.
+- **About Screen:** Displays the research scope, terms of use, and privacy information.
 
-## Chạy Android
+  In the **Android debug build**, users can long-press the `Derma` title to access server settings. The Android release build does not include this settings UI. The iOS version currently has no server settings screen.
+- **Image Introduction Screen:** Displayed when the app is used for the first time. Android Photo Picker and iOS PhotosPicker only grant access to user-selected images, so the application does not request full photo library access.
+- **Backend Inference:** Machine learning models run on the FastAPI backend and are not embedded directly in the mobile application.
 
-Khởi động backend trên máy Windows:
+## Architecture and Performance
+
+- `shared/.../domain`: Contains repository contracts and use cases for image validation, image analysis requests, server health checks, category retrieval, history management, and URL normalization.
+- `shared/.../data`: Handles Ktor API communication and preference storage.
+
+  `shared/.../presentation`: Contains shared Android/iOS ViewModels that manage screen states using `StateFlow`. Composables are responsible only for rendering states and dispatching events.
+- `androidApp/.../di`: Uses Hilt for Android dependency injection. iOS initializes the same dependencies in `MainViewController`, since Hilt is Android-only.
+- Android image reading and editing operations run on `Dispatchers.IO` and `Dispatchers.Default`. Preview image and Grad-CAM decoding also run on `Dispatchers.Default`. Ktor network requests use suspend functions within `viewModelScope` and can be cancelled when navigating away from a screen or selecting another image.
+- When switching tabs, the screen title and content update simultaneously. The navigation indicator moves accordingly, while the Home screen preserves its scroll position.
+- The Android Derma app icon has a vector source file at `assets/derma.svg`.
+
+The project uses Kotlin 2.3.21 and Hilt 2.58 with AGP 8.12.1, ensuring compatibility with the current Android Studio setup.
+
+**Do not upgrade Hilt to version 2.59 or later without first upgrading AGP/Android Studio**, as those versions require AGP 9.
+
+## Running Android
+
+Start the backend on your Windows machine:
 
 ```powershell
 cd "D:\Khóa Luận\skin-disease-kltn"
 uv run uvicorn skin_disease.api.main:app --app-dir src --host 127.0.0.1 --port 8000
 ```
 
-Sau đó mở thư mục `D:\Khóa Luận\skin-disease-mobile` bằng Android Studio, đợi Gradle Sync hoàn tất và chạy cấu hình `androidApp` trên Pixel 9a hoặc Android Emulator. Emulator gọi máy host qua `http://10.0.2.2:8000`. Ứng dụng hỏi xác nhận trước khi gửi ảnh.
+Then open the `D:\Khóa Luận\skin-disease-mobile\` directory in Android Studio. Wait for Gradle Sync to complete, then run the `androidApp` configuration on a Pixel 9a device or an Android Emulator.
 
-Để thử trên **điện thoại Android thật** qua USB, bật gỡ lỗi USB, kết nối điện thoại và chạy `adb reverse tcp:8000 tcp:8000` khi chỉ có một thiết bị kết nối. Trong bản debug, nhấn giữ tiêu đề Derma rồi đặt địa chỉ máy chủ thành `http://127.0.0.1:8000`. Bản phát hành cần máy chủ HTTPS được cấu hình riêng.
+The emulator accesses the host machine through:
 
-Có thể kiểm tra build từ PowerShell bằng lệnh sau (script tự xử lý đường dẫn có dấu):
+`http://10.0.2.2:8000`
+
+The application asks for user confirmation before uploading an image.
+
+To test on a **physical Android device** over USB:
+
+1. Enable USB debugging on your device.
+2. Connect the device to your computer.
+3. Run the following command when only one device is connected:
+
+```bash
+adb reverse tcp:8000 tcp:8000
+```
+
+4. In the debug build, long-press the Derma title and set the server address to:
+
+`http://127.0.0.1:8000`
+
+Production builds require a separately configured HTTPS server.
+
+You can also verify the Android build from PowerShell using the following command (the script automatically handles paths containing Vietnamese characters):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "D:\Khóa Luận\skin-disease-mobile\build-android.ps1"
 ```
 
-## Chạy iOS trên Mac
+## Running iOS on macOS
 
-Mở `iosApp/iosApp.xcodeproj` bằng Xcode, để Xcode chạy Gradle script và chọn iPhone Simulator. Khởi động backend trên Mac tại `127.0.0.1:8000` trước khi thử ảnh. Camera không có trên Simulator; dùng PhotosPicker để thử hoặc iPhone thật cho luồng chụp. Việc build iOS, quyền camera/thư viện ảnh và kết nối API vẫn cần được xác nhận trên Mac trước khi coi là hoàn tất.
+Open `iosApp/iosApp.xcodeproj` in Xcode, allow Xcode to execute the Gradle scripts, and select an iPhone Simulator.
 
-## Giới hạn
+Start the backend on your Mac at `127.0.0.1:8000` before testing image analysis.
 
-Đây là sản phẩm minh họa nghiên cứu, không phải thiết bị y tế và không thay thế bác sĩ. Mỗi mô hình chỉ xếp hạng các nhãn đã học trong chế độ tương ứng và hiện chưa có lớp da bình thường. Một ảnh da bình thường vẫn có thể nhận một nhãn bệnh với xác suất cao. Grad-CAM chỉ cho thấy vùng ảnh ảnh hưởng đến mô hình, không phải vùng bệnh đã được xác nhận.
+The camera is unavailable in the Simulator. Use PhotosPicker to test image selection, or use a physical iPhone to test the camera workflow.
+
+The iOS build process, camera and photo library permissions, and API connectivity still need to be verified on macOS before the iOS implementation can be considered complete.
+
+## Limitations
+
+This application is a research demonstration, not a medical device, and is not intended to replace professional medical advice or diagnosis.
+
+Each model only ranks labels within its corresponding trained classification categories. Currently, neither model includes a normal skin class. Therefore, even an image of healthy skin may still be assigned a disease label with a high confidence score.
+
+Grad-CAM only highlights image regions that influence the model's predictions. It does not identify or confirm actual diseased areas.
