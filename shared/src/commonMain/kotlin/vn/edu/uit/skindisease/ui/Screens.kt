@@ -125,6 +125,7 @@ import vn.edu.uit.skindisease.model.InputCheck
 import vn.edu.uit.skindisease.model.PredictResponse
 import vn.edu.uit.skindisease.model.SelectedImage
 import vn.edu.uit.skindisease.model.alertTitle
+import vn.edu.uit.skindisease.model.rejectedInputAlert
 import vn.edu.uit.skindisease.model.shouldHighlightAlert
 import vn.edu.uit.skindisease.presentation.ResultUiState
 import vn.edu.uit.skindisease.storage.currentTimeMillis
@@ -359,13 +360,21 @@ fun RejectedInputScreen(result: PredictResponse, check: InputCheck, onNewAnalysi
         }
         Text(check.title.ifBlank { "Có vẻ ảnh này không phù hợp" }, style = MaterialTheme.typography.headlineSmall)
         if (check.message.isNotBlank()) Text(check.message, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        AnimatedPrimaryButton(onClick = onNewAnalysis, modifier = Modifier.fillMaxWidth().height(54.dp)) {
-            Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
-            Spacer(Modifier.width(SkinSpacing.Sm))
-            Text("Chọn ảnh khác")
+        // The check can reject a real lesion, so it must not hide the melanoma or cancer alert.
+        val alert = result.rejectedInputAlert
+        alert?.let { RecommendationCard(it) }
+        // With an alert the result is the main action, so its button stays on screen under the card.
+        AnimatedPrimaryButton(onClick = if (alert == null) onNewAnalysis else onShowAnyway,
+            modifier = Modifier.fillMaxWidth().height(54.dp)) {
+            if (alert == null) {
+                Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
+                Spacer(Modifier.width(SkinSpacing.Sm))
+            }
+            Text(if (alert == null) "Chọn ảnh khác" else "Vẫn xem kết quả")
         }
-        TextButton(onClick = onShowAnyway, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-            Text("Vẫn xem kết quả", style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = if (alert == null) onShowAnyway else onNewAnalysis,
+            modifier = Modifier.fillMaxWidth().height(48.dp)) {
+            Text(if (alert == null) "Vẫn xem kết quả" else "Chọn ảnh khác", style = MaterialTheme.typography.titleMedium)
         }
         Text("Bước kiểm tra này có thể nhầm. Nếu đây đúng là ảnh da, bạn vẫn xem được kết quả.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

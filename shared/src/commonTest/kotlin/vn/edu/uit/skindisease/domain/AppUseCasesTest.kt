@@ -22,6 +22,7 @@ import vn.edu.uit.skindisease.model.PredictionItem
 import vn.edu.uit.skindisease.model.Recommendation
 import vn.edu.uit.skindisease.model.SelectedImage
 import vn.edu.uit.skindisease.model.UsageScope
+import vn.edu.uit.skindisease.model.rejectedInputAlert
 import vn.edu.uit.skindisease.ui.shareText
 
 class AppUseCasesTest {
@@ -96,6 +97,16 @@ class AppUseCasesTest {
         assertEquals(title, entry.alertTitle)
         assertTrue(title in response.shareText())
         assertTrue(title !in result("plain").shareText())
+    }
+
+    @Test
+    fun rejectedPhotoStillShowsMalignantAlertButNotPlainUncertainty() {
+        val unsure = result("unsure").copy(lowConfidence = true,
+            recommendation = Recommendation("see_doctor", "Chưa chắc chắn, nên đi khám", ""))
+        assertNull(unsure.rejectedInputAlert)
+        for (response in listOf(result("mel"), unsure)) {
+            assertEquals("see_doctor_soon", response.copy(malignantInTop3 = true).rejectedInputAlert?.level)
+        }
     }
 
     private fun result(id: String): PredictResponse {
