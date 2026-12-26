@@ -4,13 +4,40 @@ Derma is a mobile application developed to support skin disease image classifica
 
 The application is built using Kotlin Multiplatform, Compose Multiplatform, and Ktor. A FastAPI backend runs the machine learning models and returns prediction results along with Grad-CAM visualizations.
 
+| Home | Prediction and Grad-CAM | History |
+| :---: | :---: | :---: |
+| <img src="docs/images/home.png" width="230" alt="Home screen"> | <img src="docs/images/result.png" width="230" alt="Prediction result with Grad-CAM comparison"> | <img src="docs/images/history.png" width="230" alt="Saved history"> |
+
+<sub>The dermoscopic image in the result screen comes from [HAM10000](https://doi.org/10.7910/DVN/DBW86T) (Tschandl et al., 2018), CC BY-NC 4.0.</sub>
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    U([User]) -->|Camera or Photo Picker| APP["Derma Android app"]
+    APP -->|"Image + mode<br/>POST /v1/explain"| API["FastAPI backend"]
+    API -->|clinical| C["DINOv2-Base 392 px<br/>+ RBF SVM<br/>23 DermNet groups"]
+    API -->|dermoscopy| D["DINOv2-Base 448 px<br/>+ linear head<br/>7 HAM10000 classes"]
+    C --> G["Top-3 scores<br/>Grad-CAM<br/>Recommendation"]
+    D --> G
+    G -->|JSON| APP
+```
+
+The complete project is split into three repositories:
+
+| Repository | Contents |
+| --- | --- |
+| **skin-disease-mobile** (this repository) | Android app (Kotlin Multiplatform, Compose) |
+| [skin-disease-backend](https://github.com/VoTrungKien-23520809/skin-disease-backend) | FastAPI service with the two DINOv2 models and Grad-CAM |
+| [skin-disease-research](https://github.com/VoTrungKien-23520809/skin-disease-research) | Notebooks, experiment results and evaluation scripts |
+
 ## Current Features
 
 - **Android:** Select images using the Photo Picker or capture them with the camera. Images are normalized to JPEG format (EXIF orientation correction, size limitation, and metadata removal), with support for 90-degree rotation and center cropping before previewing and uploading.
 - **iOS:** Shared UI, PhotosPicker, camera, image normalization, and basic image editing have been implemented in the source code.
 
   **iOS has not yet been built or tested on macOS/Xcode.**
-- **Prediction Results:** Displays the predicted category, the top 3 ranked categories, dynamic model confidence scores, and the original image alongside the Grad-CAM overlay. The overlay opacity can be adjusted using a slider. Users can also save, share, or re-analyze images.
+- **Prediction Results:** Displays the predicted category, the top 3 ranked categories, dynamic model confidence scores, and the original image alongside the Grad-CAM overlay. Drag the divider on the image to compare the two. Users can also save, share, or re-analyze images.
 
   Model confidence scores do not represent the probability of having a disease.
 - **History:** Optional history functionality stores only summarized information locally on the device, without saving images. History entries can be deleted within the app.
@@ -38,11 +65,11 @@ The project uses Kotlin 2.3.21 and Hilt 2.58 with AGP 8.12.1, ensuring compatibi
 
 ## Running Android
 
-Start the backend on your Windows machine:
+Set up [skin-disease-backend](https://github.com/VoTrungKien-23520809/skin-disease-backend) first. Its README covers the dependencies and the private model bundle. Then start it on your Windows machine, adjusting the path to your clone:
 
 ```powershell
-cd "D:\Khóa Luận\skin-disease-kltn"
-uv run uvicorn skin_disease.api.main:app --app-dir src --host 127.0.0.1 --port 8000
+cd "D:\Khóa Luận\skin-disease-backend"
+uv run --locked uvicorn skin_disease.api.main:app --app-dir src --host 127.0.0.1 --port 8000
 ```
 
 Then open the `D:\Khóa Luận\skin-disease-mobile\` directory in Android Studio. Wait for Gradle Sync to complete, then run the `androidApp` configuration on a Pixel 9a device or an Android Emulator.
