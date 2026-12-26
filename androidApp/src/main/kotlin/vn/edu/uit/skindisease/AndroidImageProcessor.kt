@@ -7,9 +7,10 @@ import android.graphics.Matrix
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.exifinterface.media.ExifInterface
+import vn.edu.uit.skindisease.model.CropRect
+import vn.edu.uit.skindisease.model.ImageQuality
 import vn.edu.uit.skindisease.model.SelectedImage
 import java.io.ByteArrayOutputStream
-import kotlin.math.min
 
 /** Produces a bounded, upright JPEG without the source photo's EXIF metadata. */
 class AndroidImageProcessor(private val context: Context) {
@@ -51,12 +52,10 @@ class AndroidImageProcessor(private val context: Context) {
         return encode(Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true), image.filename)
     }
 
-    fun cropCenter(image: SelectedImage): SelectedImage {
+    fun crop(image: SelectedImage, rect: CropRect): SelectedImage {
         val bitmap = decode(image.bytes)
-        val side = min(bitmap.width, bitmap.height)
-        val left = (bitmap.width - side) / 2
-        val top = (bitmap.height - side) / 2
-        return encode(Bitmap.createBitmap(bitmap, left, top, side, side), image.filename)
+        val (left, top, width, height) = rect.toPixels(bitmap.width, bitmap.height)
+        return encode(Bitmap.createBitmap(bitmap, left, top, width, height), image.filename)
     }
 
     private fun decode(bytes: ByteArray): Bitmap =
@@ -81,7 +80,12 @@ class AndroidImageProcessor(private val context: Context) {
         val output = ByteArrayOutputStream()
         check(bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) { "Không thể chuẩn hóa ảnh." }
         require(output.size() <= 10 * 1024 * 1024) { "Ảnh sau xử lý vẫn vượt quá 10 MB. Hãy chọn ảnh khác." }
-        return SelectedImage(output.toByteArray(), filename, "image/jpeg")
+        return SelectedImage(output.toByteArray(), filename, "image/jpeg", assess(bitmap))
+    }
+
+    private fun assess(bitmap: Bitmap) = IntArray(bitmap.width * bitmap.height).let { pixels ->
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        ImageQuality.assess(pixels, bitmap.width, bitmap.height)
     }
 
     private fun sourceName(uri: Uri): String {

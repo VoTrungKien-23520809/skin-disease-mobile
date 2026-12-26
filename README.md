@@ -33,7 +33,7 @@ The complete project is split into three repositories:
 
 ## Current Features
 
-- **Android:** Select images using the Photo Picker or capture them with the camera. Images are normalized to JPEG format (EXIF orientation correction, size limitation, and metadata removal), with support for 90-degree rotation and center cropping before previewing and uploading.
+- **Android:** Select images using the Photo Picker or capture them with the camera. Images are normalized to JPEG format (EXIF orientation correction, size limitation, and metadata removal), with support for 90-degree rotation and free-form cropping before previewing and uploading. The app also warns (without blocking) when a photo looks too dark or blurry.
 - **iOS:** Shared UI, PhotosPicker, camera, image normalization, and basic image editing have been implemented in the source code.
 
   **iOS has not yet been built or tested on macOS/Xcode.**

@@ -119,6 +119,7 @@ import skindiseasemobile.shared.generated.resources.derma_mark
 import vn.edu.uit.skindisease.model.AnalysisMode
 import vn.edu.uit.skindisease.model.ClassInfo
 import vn.edu.uit.skindisease.model.HistoryEntry
+import vn.edu.uit.skindisease.model.ImageQualityIssue
 import vn.edu.uit.skindisease.model.PredictResponse
 import vn.edu.uit.skindisease.model.SelectedImage
 import vn.edu.uit.skindisease.model.alertTitle
@@ -200,6 +201,7 @@ fun AnalyzeScreen(
                 }
                 AnalysisStepper(resultUiState.stage)
             } else {
+                image.qualityIssue?.let { QualityWarning(it, canRetake = takePhoto != null) }
                 Row(Modifier.fillMaxWidth().toggleable(consentAcknowledged, enabled = enabled,
                     role = Role.Checkbox, onValueChange = onConsentChanged).padding(vertical = 18.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -209,7 +211,8 @@ fun AnalyzeScreen(
                 }
                 AnimatedPrimaryButton(onClick = onAnalyze, enabled = consentAcknowledged && enabled,
                     modifier = Modifier.fillMaxWidth().height(54.dp)) {
-                    Text("Phân tích ảnh", style = MaterialTheme.typography.titleMedium)
+                    Text(if (image.qualityIssue == null) "Phân tích ảnh" else "Vẫn phân tích ảnh này",
+                        style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.width(10.dp))
                     Icon(Icons.AutoMirrored.Rounded.ArrowForward, null)
                 }
@@ -807,10 +810,8 @@ private fun SectionHeading(text: String) {
 }
 
 @Composable
-fun ImagePreview(image: SelectedImage?, heightDp: Int? = null) {
-    // Match AndroidImageProcessor.cropCenter when previewing the square crop.
-    val frame = if (heightDp == null) Modifier.fillMaxWidth().aspectRatio(1f)
-        else Modifier.fillMaxWidth().height(heightDp.dp)
+fun ImagePreview(image: SelectedImage?, heightDp: Int) {
+    val frame = Modifier.fillMaxWidth().height(heightDp.dp)
     val decoded by produceState<Pair<Boolean, ImageBitmap?>>(initialValue = false to null, key1 = image?.bytes) {
         val bitmap = withContext(Dispatchers.Default) {
             image?.bytes?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() }
@@ -833,9 +834,9 @@ fun ImagePreview(image: SelectedImage?, heightDp: Int? = null) {
             )
         }
     } else {
-        Image(readyBitmap, if (heightDp == null) "Vùng ảnh sau khi cắt" else "Ảnh đã chọn để gửi tới máy chủ",
+        Image(readyBitmap, "Ảnh đã chọn để gửi tới máy chủ",
             frame.clip(MaterialTheme.shapes.medium).background(Color.Black),
-            contentScale = if (heightDp == null) ContentScale.Crop else ContentScale.Fit)
+            contentScale = ContentScale.Fit)
     }
 }
 
@@ -843,6 +844,25 @@ fun ImagePreview(image: SelectedImage?, heightDp: Int? = null) {
 private fun NoticeCard(message: String) {
     Card(shape = MaterialTheme.shapes.medium, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Text(message, Modifier.fillMaxWidth().padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** Advisory only: the user can still send the photo. */
+@Composable
+private fun QualityWarning(issue: ImageQualityIssue, canRetake: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Card(Modifier.padding(top = 12.dp), shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = colors.tertiaryContainer, contentColor = colors.onTertiaryContainer)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(SkinSpacing.Md)) {
+            Icon(Icons.Rounded.WarningAmber, contentDescription = null)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(if (issue == ImageQualityIssue.Dark) "Ảnh quá tối" else "Ảnh có thể bị mờ", fontWeight = FontWeight.Bold)
+                Text((if (!canRetake) "Hãy chọn ảnh khác rõ và đủ sáng hơn."
+                    else if (issue == ImageQualityIssue.Dark) "Hãy chụp lại ở nơi đủ sáng và giữ máy ổn định."
+                    else "Hãy chụp lại, giữ máy ổn định và chờ máy lấy nét.") +
+                    " Kết quả từ ảnh này có thể kém tin cậy.", style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 }
 

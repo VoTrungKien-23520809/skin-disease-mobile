@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.ImageNotSupported
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PhotoLibrary
@@ -47,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import vn.edu.uit.skindisease.model.HistoryEntry
-import vn.edu.uit.skindisease.model.SelectedImage
 import vn.edu.uit.skindisease.presentation.AnalysisErrorKind
 import vn.edu.uit.skindisease.presentation.LoadingStage
 import vn.edu.uit.skindisease.storage.formatLocalDateTime
@@ -183,23 +181,6 @@ fun ImageOnboardingScreen(onContinue: () -> Unit) {
             }
         }
         AnimatedPrimaryButton(onClick = onContinue, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text("Tiếp tục") }
-    }
-}
-
-@Composable
-fun CropScreen(image: SelectedImage?, isBusy: Boolean, onCrop: () -> Unit, onCancel: () -> Unit) {
-    ScreenColumn {
-        Text("Cắt vùng trung tâm", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("Ảnh sẽ được cắt thành hình vuông ở giữa. Xem lại vùng da trước khi tiếp tục.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        ImagePreview(image)
-        AnimatedPrimaryButton(onClick = onCrop, enabled = image != null && !isBusy, modifier = Modifier.fillMaxWidth().height(54.dp)) {
-            if (!isBusy) {
-                Icon(Icons.Rounded.Crop, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
-                Spacer(Modifier.width(SkinSpacing.Sm))
-            }
-            Text(if (isBusy) "Đang cắt ảnh…" else "Cắt và dùng ảnh này")
-        }
-        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Giữ ảnh gốc") }
     }
 }
 

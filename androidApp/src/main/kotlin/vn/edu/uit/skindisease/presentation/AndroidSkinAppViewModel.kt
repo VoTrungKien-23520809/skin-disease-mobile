@@ -16,6 +16,7 @@ import vn.edu.uit.skindisease.domain.usecase.CheckServerUseCase
 import vn.edu.uit.skindisease.domain.usecase.LoadClassesUseCase
 import vn.edu.uit.skindisease.domain.usecase.SaveHistoryUseCase
 import vn.edu.uit.skindisease.domain.usecase.ValidateServerUrlUseCase
+import vn.edu.uit.skindisease.model.CropRect
 import vn.edu.uit.skindisease.model.SelectedImage
 import java.io.File
 
@@ -69,7 +70,7 @@ class AndroidSkinAppViewModel @Inject constructor(
     }
 
     fun rotateImage() = transformImage(imageProcessor::rotateRight)
-    fun cropImage() = transformImage(imageProcessor::cropCenter)
+    fun cropImage(rect: CropRect) = transformImage { imageProcessor.crop(it, rect) }
 
     private fun transformImage(transform: (SelectedImage) -> SelectedImage) {
         val source = uiState.value.selectedImage ?: return

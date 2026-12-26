@@ -45,6 +45,7 @@ import org.jetbrains.compose.resources.painterResource
 import skindiseasemobile.shared.generated.resources.Res
 import skindiseasemobile.shared.generated.resources.derma_mark
 import vn.edu.uit.skindisease.model.AnalysisMode
+import vn.edu.uit.skindisease.model.CropRect
 import vn.edu.uit.skindisease.presentation.AppScreen
 import vn.edu.uit.skindisease.presentation.ResultUiState
 import vn.edu.uit.skindisease.presentation.SkinAppViewModel
@@ -62,7 +63,7 @@ fun App(
     onPickImage: (() -> Unit)? = null,
     onTakePhoto: (() -> Unit)? = null,
     onRotateImage: (() -> Unit)? = null,
-    onCropImage: (() -> Unit)? = null,
+    onCropImage: ((CropRect) -> Unit)? = null,
     onShareResult: ((String) -> Unit)? = null,
     developerSettingsContent: (@Composable () -> Unit)? = null,
     debugToolsEnabled: Boolean = false,
@@ -185,7 +186,7 @@ fun App(
                         onCancel = viewModel::cancelAnalysis,
                     )
                     AppScreen.Crop -> CropScreen(state.selectedImage, state.imageBusy,
-                        onCrop = { onCropImage?.invoke() }, onCancel = viewModel::goBack)
+                        onCrop = { onCropImage?.invoke(it) }, onCancel = viewModel::goBack)
                     AppScreen.Result -> (state.resultUiState as? ResultUiState.Success)?.let { success ->
                         ResultScreen(success.response, viewModel::startNewAnalysis,
                             onSave = viewModel::saveCurrentResult)

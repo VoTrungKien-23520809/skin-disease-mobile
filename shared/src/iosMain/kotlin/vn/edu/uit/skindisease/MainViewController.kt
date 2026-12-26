@@ -12,6 +12,7 @@ import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
 import platform.UIKit.UIViewController
 import platform.posix.memcpy
+import vn.edu.uit.skindisease.model.CropRect
 import vn.edu.uit.skindisease.model.SelectedImage
 import vn.edu.uit.skindisease.data.LocalSettingsRepository
 import vn.edu.uit.skindisease.data.RemoteAnalysisRepository
@@ -43,7 +44,7 @@ fun MainViewController(
     onPickImage: () -> Unit,
     onTakePhoto: () -> Unit,
     onRotateImage: () -> Unit,
-    onCropImage: () -> Unit,
+    onCropImage: (CropRect) -> Unit,
     onShareResult: (String) -> Unit,
     appVersion: String,
 ): UIViewController = ComposeUIViewController {

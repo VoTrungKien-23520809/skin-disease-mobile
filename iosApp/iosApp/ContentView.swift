@@ -8,7 +8,7 @@ struct ComposeView: UIViewControllerRepresentable {
     let onPickImage: () -> Void
     let onTakePhoto: () -> Void
     let onRotateImage: () -> Void
-    let onCropImage: () -> Void
+    let onCropImage: (CropRect) -> Void
     let onShareResult: (String) -> Void
 
     func makeUIViewController(context: Context) -> UIViewController {
@@ -116,11 +116,12 @@ struct ContentView: View {
         useImage(rotated)
     }
 
-    private func cropCurrentImage() {
+    private func cropCurrentImage(_ rect: CropRect) {
         guard let image = currentImage else { return }
-        let side = min(image.size.width, image.size.height)
-        let offset = CGPoint(x: (image.size.width - side) / 2, y: (image.size.height - side) / 2)
-        let cropped = imageRenderer(size: CGSize(width: side, height: side)).image { _ in
+        let offset = CGPoint(x: CGFloat(rect.left) * image.size.width, y: CGFloat(rect.top) * image.size.height)
+        let size = CGSize(width: max(1, CGFloat(rect.width) * image.size.width),
+                          height: max(1, CGFloat(rect.height) * image.size.height))
+        let cropped = imageRenderer(size: size).image { _ in
             image.draw(at: CGPoint(x: -offset.x, y: -offset.y))
         }
         useImage(cropped)
