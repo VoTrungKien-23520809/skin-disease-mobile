@@ -3,10 +3,12 @@ package vn.edu.uit.skindisease.network
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.Headers
@@ -22,6 +24,7 @@ import vn.edu.uit.skindisease.model.AnalysisMode
 
 class SkinDiseaseApi(
     baseUrl: String = platformApiBaseUrl(),
+    private val accessKey: String = "",
 ) {
     private val baseUrl = baseUrl.trim().trimEnd('/')
     private val client: HttpClient = platformHttpClient {
@@ -33,6 +36,7 @@ class SkinDiseaseApi(
                 },
             )
         }
+        if (accessKey.isNotBlank()) defaultRequest { header("X-API-Key", accessKey) }
         install(HttpTimeout) {
             connectTimeoutMillis = 15_000
             requestTimeoutMillis = 60_000
@@ -90,6 +94,7 @@ class SkinDiseaseApi(
 class ApiException(val statusCode: Int) : Exception(
     when (statusCode) {
         400, 415, 422 -> "Ảnh không hợp lệ. Hãy chọn ảnh JPG, PNG hoặc WebP khác."
+        401 -> "Máy chủ yêu cầu mã truy cập hợp lệ."
         413 -> "Ảnh quá lớn. Hãy chọn hoặc chụp ảnh có dung lượng nhỏ hơn."
         503 -> "Máy chủ đang khởi động mô hình. Hãy thử lại sau."
         else -> "Máy chủ trả về lỗi $statusCode. Hãy thử lại."

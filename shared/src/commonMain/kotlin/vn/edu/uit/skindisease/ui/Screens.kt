@@ -64,6 +64,7 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -120,6 +121,7 @@ import vn.edu.uit.skindisease.model.AnalysisMode
 import vn.edu.uit.skindisease.model.ClassInfo
 import vn.edu.uit.skindisease.model.HistoryEntry
 import vn.edu.uit.skindisease.model.ImageQualityIssue
+import vn.edu.uit.skindisease.model.InputCheck
 import vn.edu.uit.skindisease.model.PredictResponse
 import vn.edu.uit.skindisease.model.SelectedImage
 import vn.edu.uit.skindisease.model.alertTitle
@@ -341,11 +343,43 @@ internal fun PredictResponse.shareText() =
         "). " + (alertTitle?.let { "$it. " } ?: "") +
         "Không phải xác suất mắc bệnh hay chẩn đoán y khoa."
 
+/** Shown instead of the result when the server says the photo does not look like skin. */
+@Composable
+fun RejectedInputScreen(result: PredictResponse, check: InputCheck, onNewAnalysis: () -> Unit, onShowAnyway: () -> Unit) {
+    val previewBytes = result.explanation?.previewBase64
+    val photo by produceState<ImageBitmap?>(null, previewBytes) {
+        value = withContext(Dispatchers.Default) {
+            previewBytes?.let { runCatching { Base64.decode(it).decodeToImageBitmap() }.getOrNull() }
+        }
+    }
+    ScreenColumn {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceVariant)) {
+            photo?.let { Image(it, "Ảnh đã gửi", Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+        }
+        Text(check.title.ifBlank { "Có vẻ ảnh này không phù hợp" }, style = MaterialTheme.typography.headlineSmall)
+        if (check.message.isNotBlank()) Text(check.message, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AnimatedPrimaryButton(onClick = onNewAnalysis, modifier = Modifier.fillMaxWidth().height(54.dp)) {
+            Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(SkinIconSize.Small))
+            Spacer(Modifier.width(SkinSpacing.Sm))
+            Text("Chọn ảnh khác")
+        }
+        TextButton(onClick = onShowAnyway, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+            Text("Vẫn xem kết quả", style = MaterialTheme.typography.titleMedium)
+        }
+        Text("Bước kiểm tra này có thể nhầm. Nếu đây đúng là ảnh da, bạn vẫn xem được kết quả.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 @Composable
 fun ResultScreen(
     result: PredictResponse,
     onNewAnalysis: () -> Unit,
     onSave: () -> Unit,
+    tracked: Boolean = false,
+    savingLesion: Boolean = false,
+    onTrack: (() -> Unit)? = null,
 ) {
     var comparisonPosition by remember(result.requestId) { mutableStateOf(0.5f) }
     var showTechnicalDetails by remember(result.requestId) { mutableStateOf(false) }
@@ -389,6 +423,13 @@ fun ResultScreen(
             Icon(Icons.Rounded.BookmarkAdd, null)
             Spacer(Modifier.width(8.dp))
             Text("Lưu kết quả", style = MaterialTheme.typography.titleMedium)
+        }
+        if (onTrack != null) TextButton(onClick = onTrack, enabled = !tracked && !savingLesion,
+            modifier = Modifier.fillMaxWidth().height(48.dp)) {
+            Icon(Icons.Rounded.Timeline, null)
+            Spacer(Modifier.width(8.dp))
+            Text(when { savingLesion -> "Đang lưu…"; tracked -> "Đã có trong mục theo dõi"; else -> "Thêm vào theo dõi" },
+                style = MaterialTheme.typography.titleMedium)
         }
         if (original != null && heatmap != null) Text(
             "Kéo vạch trên ảnh để so sánh với $method. Vùng nổi bật thể hiện phản ứng của mô hình, không xác định ranh giới tổn thương.",
@@ -734,7 +775,7 @@ fun AboutScreen(
         HorizontalDivider()
         SectionHeading("Ảnh và quyền riêng tư")
         Text("Ảnh chỉ được gửi khi bạn xác nhận và bấm Phân tích. Máy chủ của dự án xử lý ảnh trong bộ nhớ. Máy chủ khác có thể có chính sách riêng.")
-        Text("Bạn có thể tắt hoặc xóa lịch sử. Khi dùng HTTP, ảnh không được mã hóa trên đường truyền.",
+        Text("Ảnh chỉ được lưu trên máy khi bạn tự thêm vào mục theo dõi tổn thương. Bạn có thể tắt hoặc xóa lịch sử. Khi dùng HTTP, ảnh không được mã hóa trên đường truyền.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         SkinLinkCard("Điều khoản sử dụng", Icons.Rounded.Description, onTerms)
         SkinLinkCard("Chính sách riêng tư", Icons.Rounded.PrivacyTip, onPrivacy)

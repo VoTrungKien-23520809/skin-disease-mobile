@@ -22,9 +22,11 @@ data class HistoryEntry(
 @Serializable
 data class AppData(
     val serverUrl: String = "",
+    val accessKey: String = "",
     val historyEnabled: Boolean = false,
     val consentAcknowledged: Boolean = false,
     val imageOnboardingSeen: Boolean = false,
     val lastMode: String = "clinical",
     val history: List<HistoryEntry> = emptyList(),
+    val lesions: List<Lesion> = emptyList(),
 )

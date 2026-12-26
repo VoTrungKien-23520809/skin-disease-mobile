@@ -40,6 +40,8 @@ The complete project is split into three repositories:
 - **Prediction Results:** Displays the predicted category, the top 3 ranked categories, dynamic model confidence scores, and the original image alongside the Grad-CAM overlay. Drag the divider on the image to compare the two. Users can also save, share, or re-analyze images.
 
   Model confidence scores do not represent the probability of having a disease.
+- **Input Check:** When the server judges that a photo is not skin, or not a dermoscopic image in dermoscopy mode, the app shows a notice instead of the result. The check can be wrong, so users can still open the result. It does not detect healthy skin.
+- **Lesion Tracking (Android):** Users can add an analyzed photo to a named lesion, view earlier photos side by side, and save or share a PDF summary for a doctor. Photos are stored in app-private storage only when the user chooses this, and can be deleted. The app does not measure lesion size or change.
 - **History:** Optional history functionality stores only summarized information locally on the device, without saving images. History entries can be deleted within the app.
 - **Search and Categories:** Users can search their analysis history and browse the label categories retrieved directly from the API.
 - **About Screen:** Displays the research scope, terms of use, and privacy information.
@@ -94,7 +96,7 @@ adb reverse tcp:8000 tcp:8000
 
 `http://127.0.0.1:8000`
 
-Production builds require a separately configured HTTPS server.
+Production builds require a separately configured HTTPS server. A hosted server also needs its access key, entered on the same settings screen. See the [hosting guide](https://github.com/VoTrungKien-23520809/skin-disease-backend/blob/main/deploy/README.md).
 
 You can also verify the Android build from PowerShell using the following command (the script automatically handles paths containing Vietnamese characters):
 

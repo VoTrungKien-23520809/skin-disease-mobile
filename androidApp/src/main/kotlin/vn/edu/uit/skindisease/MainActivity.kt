@@ -1,6 +1,7 @@
 package vn.edu.uit.skindisease
 
 import android.Manifest
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -24,6 +25,7 @@ import androidx.core.view.WindowCompat
 import dagger.hilt.android.AndroidEntryPoint
 import vn.edu.uit.skindisease.presentation.AndroidSkinAppViewModel
 import vn.edu.uit.skindisease.presentation.AppScreen
+import java.io.File
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -66,6 +68,13 @@ class MainActivity : ComponentActivity() {
             val pickPhoto = {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
+            val exportingLesion by viewModel.exportingLesion.collectAsState()
+            var pendingReport by rememberSaveable { mutableStateOf<String?>(null) }
+            val saveReport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { target ->
+                val report = pendingReport?.let(::File)
+                pendingReport = null
+                if (target != null && report != null) viewModel.saveReport(report, target, contentResolver)
+            }
             App(
                 viewModel = viewModel,
                 onPickImage = pickPhoto,
@@ -83,6 +92,25 @@ class MainActivity : ComponentActivity() {
                     }
                     startActivity(Intent.createChooser(share, "Chia sẻ kết quả nghiên cứu"))
                 },
+                onSaveLesionPdf = { lesion ->
+                    viewModel.exportLesion(lesion) { report ->
+                        pendingReport = report.path
+                        saveReport.launch(report.name)
+                    }
+                },
+                onShareLesionPdf = { lesion ->
+                    viewModel.exportLesion(lesion) { report ->
+                        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", report)
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/pdf"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            clipData = ClipData.newRawUri(report.name, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(share, "Chia sẻ phiếu theo dõi"))
+                    }
+                },
+                exportingLesion = exportingLesion,
                 developerSettingsContent = { DeveloperSettingsContent(viewModel) },
                 debugToolsEnabled = BuildConfig.DEBUG && developerToolsAvailable,
                 appVersion = BuildConfig.VERSION_NAME,

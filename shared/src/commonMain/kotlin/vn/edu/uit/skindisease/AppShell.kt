@@ -45,7 +45,9 @@ import org.jetbrains.compose.resources.painterResource
 import skindiseasemobile.shared.generated.resources.Res
 import skindiseasemobile.shared.generated.resources.derma_mark
 import vn.edu.uit.skindisease.model.AnalysisMode
+import vn.edu.uit.skindisease.domain.usecase.isTracked
 import vn.edu.uit.skindisease.model.CropRect
+import vn.edu.uit.skindisease.model.Lesion
 import vn.edu.uit.skindisease.presentation.AppScreen
 import vn.edu.uit.skindisease.presentation.ResultUiState
 import vn.edu.uit.skindisease.presentation.SkinAppViewModel
@@ -65,6 +67,9 @@ fun App(
     onRotateImage: (() -> Unit)? = null,
     onCropImage: ((CropRect) -> Unit)? = null,
     onShareResult: ((String) -> Unit)? = null,
+    onSaveLesionPdf: ((Lesion) -> Unit)? = null,
+    onShareLesionPdf: ((Lesion) -> Unit)? = null,
+    exportingLesion: Boolean = false,
     developerSettingsContent: (@Composable () -> Unit)? = null,
     debugToolsEnabled: Boolean = false,
     appVersion: String = "1.0",
@@ -145,7 +150,7 @@ fun App(
                         if (home) IconButton(onClick = { viewModel.navigate(AppScreen.About) }) {
                             Icon(Icons.Outlined.Settings, "Thông tin và cài đặt")
                         }
-                        if (state.screen == AppScreen.Result && onShareResult != null) {
+                        if (state.screen == AppScreen.Result && !state.inputRejected && onShareResult != null) {
                             state.result?.let { result ->
                                 IconButton(onClick = { onShareResult(result.shareText()) }) {
                                     Icon(Icons.Outlined.Share, "Chia sẻ kết quả")
@@ -172,6 +177,7 @@ fun App(
                         onCatalog = { viewModel.navigate(AppScreen.Catalog) },
                         recent = state.appData.history.firstOrNull(),
                         onRecent = viewModel::openHistoryDetail,
+                        onLesions = if (viewModel.lesionTrackingAvailable) ({ viewModel.navigate(AppScreen.Lesions) }) else null,
                         onResume = state.selectedImage?.let { { viewModel.navigate(AppScreen.Analyze) } },
                     )
                     AppScreen.Onboarding -> ImageOnboardingScreen(onContinue = viewModel::finishImageOnboarding)
@@ -188,8 +194,20 @@ fun App(
                     AppScreen.Crop -> CropScreen(state.selectedImage, state.imageBusy,
                         onCrop = { onCropImage?.invoke(it) }, onCancel = viewModel::goBack)
                     AppScreen.Result -> (state.resultUiState as? ResultUiState.Success)?.let { success ->
+                        val check = success.response.inputCheck
+                        if (state.inputRejected && check != null) {
+                            RejectedInputScreen(success.response, check, viewModel::startNewAnalysis, viewModel::showRejectedResult)
+                            return@let
+                        }
+                        var adding by rememberSaveable { mutableStateOf(false) }
                         ResultScreen(success.response, viewModel::startNewAnalysis,
-                            onSave = viewModel::saveCurrentResult)
+                            onSave = viewModel::saveCurrentResult,
+                            tracked = state.appData.isTracked(success.response), savingLesion = state.savingLesion,
+                            onTrack = if (viewModel.lesionTrackingAvailable) ({ adding = true }) else null)
+                        if (adding) AddToLesionDialog(state.appData.lesions, onDismiss = { adding = false }) { id, name, note ->
+                            adding = false
+                            viewModel.saveToLesion(id, name, note)
+                        }
                     }
                     AppScreen.History -> HistoryScreen(
                         entries = state.appData.history, enabled = state.appData.historyEnabled,
@@ -197,6 +215,14 @@ fun App(
                         onEntryClick = viewModel::openHistoryDetail,
                         onDeleteEntry = viewModel::deleteHistoryEntry,
                     )
+                    AppScreen.Lesions -> LesionsScreen(state.appData.lesions, viewModel::readLesionPhoto) { viewModel.openLesion(it.id) }
+                    AppScreen.LesionDetail -> state.appData.lesions.firstOrNull { it.id == state.selectedLesionId }?.let { lesion ->
+                        LesionDetailScreen(lesion, viewModel::readLesionPhoto, exportingLesion,
+                            onSavePdf = onSaveLesionPdf?.let { { it(lesion) } },
+                            onSharePdf = onShareLesionPdf?.let { { it(lesion) } },
+                            onDeleteRecord = { viewModel.deleteLesionRecord(lesion.id, it.id) },
+                            onDeleteLesion = { viewModel.deleteLesion(lesion.id) })
+                    }
                     AppScreen.HistoryDetail -> state.selectedHistoryEntry?.let { HistoryDetailScreen(it) }
                     AppScreen.Catalog -> CatalogScreen(state.classes, state.loadingClasses, state.classesError, viewModel::refreshClasses,
                         mode = state.catalogMode, onModeChange = viewModel::setCatalogMode)

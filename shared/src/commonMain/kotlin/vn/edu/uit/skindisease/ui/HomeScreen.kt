@@ -29,6 +29,7 @@ fun HomeScreen(
     onCamera: () -> Unit, onGallery: () -> Unit, onDermoscopy: () -> Unit,
     onHistory: () -> Unit, onCatalog: () -> Unit, recent: HistoryEntry?,
     onRecent: (HistoryEntry) -> Unit,
+    onLesions: (() -> Unit)?,
     onResume: (() -> Unit)?,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -66,6 +67,10 @@ fun HomeScreen(
                     color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
             HorizontalDivider()
+            if (onLesions != null) {
+                HomeLink(Icons.Outlined.Timeline, "Theo dõi tổn thương", onLesions)
+                HorizontalDivider()
+            }
             HomeLink(Icons.AutoMirrored.Outlined.MenuBook, "Danh mục bệnh", onCatalog)
             Spacer(Modifier.height(12.dp))
         }

@@ -100,6 +100,14 @@ data class Recommendation(
     val message: String,
 )
 
+/** The server's opinion on whether the photo is the kind of image the model was built for. */
+@Serializable
+data class InputCheck(
+    val accepted: Boolean,
+    val title: String = "",
+    val message: String = "",
+)
+
 @Serializable
 data class PredictResponse(
     @SerialName("request_id") val requestId: String,
@@ -111,6 +119,7 @@ data class PredictResponse(
     @SerialName("model_confidence") val modelConfidence: Double,
     @SerialName("raw_model_confidence") val rawModelConfidence: Double? = null,
     @SerialName("confidence_kind") val confidenceKind: String = "raw_softmax",
+    @SerialName("input_check") val inputCheck: InputCheck? = null,
     @SerialName("low_confidence") val lowConfidence: Boolean,
     @SerialName("confidence_threshold") val confidenceThreshold: Double,
     @SerialName("malignant_in_top3") val malignantInTop3: Boolean = false,

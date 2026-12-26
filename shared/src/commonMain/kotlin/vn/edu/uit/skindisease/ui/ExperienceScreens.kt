@@ -235,6 +235,7 @@ fun PolicyScreen(isPrivacy: Boolean) {
         if (isPrivacy) {
             Text("Ảnh được xử lý thế nào", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("Ảnh bạn chọn được gửi tới API đang cấu hình chỉ sau khi bạn nhấn Phân tích. API mặc định xử lý ảnh trong bộ nhớ; ứng dụng không lưu ảnh gốc trong lịch sử.")
+            Text("Khi bạn tự thêm một kết quả vào mục Theo dõi tổn thương, ảnh được lưu trong vùng riêng của ứng dụng trên máy này. Ảnh bị xóa khi bạn xóa lần chụp, xóa tổn thương hoặc gỡ ứng dụng. File PDF bạn đã lưu hoặc chia sẻ ra ngoài thì ứng dụng không xóa được.")
             Text("Lịch sử chỉ lưu tên nhóm, thời gian, điểm xếp hạng và mã ảnh rút gọn trên thiết bị. Bạn có thể tắt hoặc xóa lịch sử. Kết nối HTTP nội bộ không mã hóa dữ liệu trên đường truyền.")
         } else {
             Text("Mục đích nghiên cứu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

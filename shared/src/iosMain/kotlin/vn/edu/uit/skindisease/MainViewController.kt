@@ -49,11 +49,12 @@ fun MainViewController(
     appVersion: String,
 ): UIViewController = ComposeUIViewController {
     val viewModel = remember {
-        val repository = RemoteAnalysisRepository()
+        val settings = LocalSettingsRepository(IosAppStorage())
+        val repository = RemoteAnalysisRepository { settings.load().accessKey }
         SkinAppViewModel(
             AnalyzeImageUseCase(repository), CheckServerUseCase(repository),
             LoadClassesUseCase(repository), SaveHistoryUseCase(),
-            ValidateServerUrlUseCase(), LocalSettingsRepository(IosAppStorage()),
+            ValidateServerUrlUseCase(), settings,
         )
     }
     val selected = bridge.selectedImage

@@ -1,5 +1,6 @@
 package vn.edu.uit.skindisease.presentation
 
+import android.content.ContentResolver
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -7,9 +8,12 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import vn.edu.uit.skindisease.AndroidImageProcessor
+import vn.edu.uit.skindisease.LesionReport
 import vn.edu.uit.skindisease.domain.repository.SettingsRepository
 import vn.edu.uit.skindisease.domain.usecase.AnalyzeImageUseCase
 import vn.edu.uit.skindisease.domain.usecase.CheckServerUseCase
@@ -17,7 +21,9 @@ import vn.edu.uit.skindisease.domain.usecase.LoadClassesUseCase
 import vn.edu.uit.skindisease.domain.usecase.SaveHistoryUseCase
 import vn.edu.uit.skindisease.domain.usecase.ValidateServerUrlUseCase
 import vn.edu.uit.skindisease.model.CropRect
+import vn.edu.uit.skindisease.model.Lesion
 import vn.edu.uit.skindisease.model.SelectedImage
+import vn.edu.uit.skindisease.storage.LesionPhotoStore
 import java.io.File
 
 @HiltViewModel
@@ -29,7 +35,45 @@ class AndroidSkinAppViewModel @Inject constructor(
     validateServerUrl: ValidateServerUrlUseCase,
     settings: SettingsRepository,
     private val imageProcessor: AndroidImageProcessor,
-) : SkinAppViewModel(analyzeImage, checkServer, loadClasses, saveHistory, validateServerUrl, settings) {
+    lesionPhotos: LesionPhotoStore,
+    private val lesionReport: LesionReport,
+) : SkinAppViewModel(analyzeImage, checkServer, loadClasses, saveHistory, validateServerUrl, settings,
+    lesionPhotos = lesionPhotos) {
+    private val _exportingLesion = MutableStateFlow(false)
+    val exportingLesion = _exportingLesion.asStateFlow()
+
+    fun exportLesion(lesion: Lesion, onReady: (File) -> Unit) {
+        if (_exportingLesion.value) return
+        _exportingLesion.value = true
+        viewModelScope.launch {
+            try {
+                onReady(withContext(Dispatchers.IO) { lesionReport.write(lesion) })
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                notify("Không tạo được file PDF. Hãy thử lại.")
+            } finally {
+                _exportingLesion.value = false
+            }
+        }
+    }
+
+    fun saveReport(report: File, target: Uri, resolver: ContentResolver) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val output = resolver.openOutputStream(target, "wt") ?: error("No output stream")
+                    output.use { sink -> report.inputStream().use { it.copyTo(sink) } }
+                }
+                notify("Đã lưu file PDF")
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                notify("Không lưu được file PDF. Hãy chọn thư mục khác.")
+            }
+        }
+    }
+
     var pendingCameraFile: File? = null
         private set
     private var imageJob: Job? = null
