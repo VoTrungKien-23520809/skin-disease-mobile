@@ -125,6 +125,7 @@ import vn.edu.uit.skindisease.model.InputCheck
 import vn.edu.uit.skindisease.model.PredictResponse
 import vn.edu.uit.skindisease.model.SelectedImage
 import vn.edu.uit.skindisease.model.alertTitle
+import vn.edu.uit.skindisease.model.rankingNote
 import vn.edu.uit.skindisease.model.rejectedInputAlert
 import vn.edu.uit.skindisease.model.shouldHighlightAlert
 import vn.edu.uit.skindisease.presentation.ResultUiState
@@ -412,7 +413,9 @@ fun ResultScreen(
         val urgent = result.recommendation?.level?.let { it != "reference" } == true
         if (urgent) RecommendationCard(result.recommendation)
         if (result.lowConfidence) {
-            NoticeCard("Chưa chắc chắn. Điểm cao nhất dưới ngưỡng ${thresholdText(result.confidenceThreshold)}.")
+            // The recommendation above already says that the result is uncertain.
+            val uncertain = if (urgent) "" else "Chưa chắc chắn. Điểm cao nhất dưới ngưỡng ${thresholdText(result.confidenceThreshold)}. "
+            NoticeCard(uncertain + "App không nhận biết được da bình thường, nên da khỏe vẫn có thể hiện tên bệnh.")
         }
         if (result.explanation != null) {
             GradCamComparison(original, heatmap, comparisonPosition, method) { comparisonPosition = it }
@@ -423,6 +426,9 @@ fun ResultScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         PredictionRanking(result)
+        rankingNote(result.topPredictions.take(3).map { it.probability })?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         HorizontalDivider()
         Text("Điểm mô hình không phải xác suất mắc bệnh. Kết quả chỉ để tham khảo, không thay thế chẩn đoán.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

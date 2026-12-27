@@ -15,6 +15,7 @@ import android.text.TextPaint
 import vn.edu.uit.skindisease.model.AnalysisMode
 import vn.edu.uit.skindisease.model.Lesion
 import vn.edu.uit.skindisease.model.LesionRecord
+import vn.edu.uit.skindisease.model.rankingNote
 import vn.edu.uit.skindisease.storage.LesionPhotoStore
 import vn.edu.uit.skindisease.storage.formatLocalDateTime
 import java.io.File
@@ -76,6 +77,7 @@ class LesionReport(private val context: Context, private val photos: LesionPhoto
                     add(layout("${rank + 1}. ${item.name}: ${percent(item.probability)}" +
                         if (item.alert) " (đạt ngưỡng cảnh báo)" else "", 10.5f, TEXT_WIDTH, color = if (item.alert) RED else Color.BLACK))
                 }
+                rankingNote(record.topThree.map { it.probability })?.let { add(layout(it, 9f, TEXT_WIDTH, color = Color.DKGRAY)) }
                 record.alertTitle?.let { add(layout("Khuyến nghị của app: $it", 10.5f, TEXT_WIDTH, true, RED)) }
                 if (record.note.isNotBlank()) add(layout("Ghi chú của người dùng: ${record.note}", 10.5f, TEXT_WIDTH))
             }

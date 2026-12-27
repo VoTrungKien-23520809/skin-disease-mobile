@@ -22,6 +22,7 @@ import vn.edu.uit.skindisease.model.PredictionItem
 import vn.edu.uit.skindisease.model.Recommendation
 import vn.edu.uit.skindisease.model.SelectedImage
 import vn.edu.uit.skindisease.model.UsageScope
+import vn.edu.uit.skindisease.model.rankingNote
 import vn.edu.uit.skindisease.model.rejectedInputAlert
 import vn.edu.uit.skindisease.ui.shareText
 
@@ -107,6 +108,12 @@ class AppUseCasesTest {
         for (response in listOf(result("mel"), unsure)) {
             assertEquals("see_doctor_soon", response.copy(malignantInTop3 = true).rejectedInputAlert?.level)
         }
+    }
+
+    @Test
+    fun rankingNoteAppearsOnlyWhenScoresAreOutOfOrder() {
+        assertNull(rankingNote(listOf(0.5, 0.3, 0.3)))
+        assertTrue(rankingNote(listOf(0.139, 0.151, 0.087)) != null)
     }
 
     private fun result(id: String): PredictResponse {
